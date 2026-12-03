@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="dw-ring" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B4B" />
+      <stop offset="38%" stop-color="#7C3AED" />
+      <stop offset="72%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#F0ABFC" />
+    </linearGradient>
+    <linearGradient id="dw-ribbon" x1="16" y1="20" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED" />
+      <stop offset="55%" stop-color="#A855F7" />
+      <stop offset="100%" stop-color="#F0ABFC" />
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#0A0C19" />
+  <circle
+    cx="32"
+    cy="32"
+    r="25"
+    stroke="url(#dw-ring)"
+    stroke-width="3.2"
+    stroke-dasharray="7.5 3.6"
+    stroke-linecap="round"
+  />
+  <circle cx="32" cy="32" r="20.5" stroke="#8B5CF6" stroke-opacity="0.35" stroke-width="1" />
+  <path
+    d="M17.5 22.5V41.5H23.2C28.8 41.5 32.4 37.3 32.4 32C32.4 26.7 28.8 22.5 23.2 22.5H17.5Z"
+    stroke="url(#dw-ribbon)"
+    stroke-width="3.2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M27.5 24.5L32.8 41.2L37.6 29.8L42.2 41.2L47.2 23.8"
+    stroke="url(#dw-ribbon)"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
