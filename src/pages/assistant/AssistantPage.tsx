@@ -1,0 +1,170 @@
+import { useState, type FormEvent } from 'react'
+import { AlertTriangle, Bot, RotateCcw, Send, Sparkles, Trash2 } from 'lucide-react'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Input } from '@/components/ui/Input'
+import { useAuth } from '@/hooks/useAuth'
+import { cn } from '@/utilities/cn'
+import { useChatViewModel } from '@/viewmodels/useChatViewModel'
+import { useHomeViewModel } from '@/viewmodels/useHomeViewModel'
+
+const QUICK_PROMPTS = [
+  'What is a diabetes-friendly Indian dinner?',
+  'How can I manage a post-meal glucose spike?',
+  'What light exercise is safe after meals?',
+  'Tips for consistent medication adherence',
+]
+
+export function AssistantPage() {
+  const { session } = useAuth()
+  const { uiState: homeState } = useHomeViewModel()
+  const { messages, isLoading, sendMessage, retryLastMessage, clearConversation } =
+    useChatViewModel()
+
+  const [input, setInput] = useState('')
+
+  const patientContext = {
+    patient_name: homeState.dashboardData?.profile?.name ?? session?.fullName ?? null,
+    latest_glucose: homeState.dashboardData?.metrics?.glucose?.value ?? null,
+    active_medications: homeState.dashboardData?.metrics?.medication?.value ?? null,
+    today_calories_in: homeState.dashboardData?.metrics?.nutrition?.value ?? null,
+  }
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!input.trim() || isLoading) return
+    const text = input
+    setInput('')
+    await sendMessage(text, patientContext)
+  }
+
+  return (
+    <div className="dw-animate-pop-in mx-auto flex max-w-4xl flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl dw-brand-gradient text-white shadow-[var(--dw-shadow-brand)]">
+            <Bot className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-[var(--dw-text-primary)]">
+              Dr. JARVIS / DIVA AI
+            </h2>
+            <p className="text-xs text-[var(--dw-text-secondary)]">
+              Context-aware diabetes assistant connected to your live DiaWell metrics.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+          onClick={clearConversation}
+        >
+          Clear Chat
+        </Button>
+      </div>
+
+      {/* Quick Prompts */}
+      <div className="flex flex-wrap gap-2">
+        {QUICK_PROMPTS.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            disabled={isLoading}
+            onClick={() => void sendMessage(prompt, patientContext)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--dw-border)] bg-[var(--dw-surface-card)] px-3 py-1.5 text-xs font-medium text-[var(--dw-text-secondary)] hover:border-[var(--dw-brand-primary)] hover:text-[var(--dw-text-primary)] cursor-pointer transition-colors disabled:opacity-50"
+          >
+            <Sparkles className="h-3 w-3 text-[var(--dw-brand-primary)]" />
+            <span>{prompt}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Message Thread */}
+      <Card padding="md" className="min-h-[420px] max-h-[60vh] overflow-y-auto space-y-4">
+        {messages.map((msg) => {
+          const isUser = msg.sender === 'user'
+          return (
+            <div
+              key={msg.id}
+              className={cn('flex flex-col gap-1.5', isUser ? 'items-end' : 'items-start')}
+            >
+              <div
+                className={cn(
+                  'max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap',
+                  isUser
+                    ? 'dw-brand-gradient text-white rounded-br-sm'
+                    : msg.isError
+                      ? 'border border-[var(--dw-danger-border)] bg-[var(--dw-danger-bg)] text-[var(--dw-danger-text)] rounded-bl-sm'
+                      : 'border border-[var(--dw-border)] bg-[var(--dw-bg-secondary)] text-[var(--dw-text-primary)] rounded-bl-sm',
+                )}
+              >
+                {msg.alertType !== 'none' && (
+                  <div className="mb-2 flex items-center gap-1.5 font-bold text-[var(--dw-warning-text)]">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    <span>Clinical Attention</span>
+                  </div>
+                )}
+
+                <p>{msg.text}</p>
+
+                {msg.metrics.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {msg.metrics.map((metric) => (
+                      <Badge key={`${msg.id}-${metric.label}`} tone="brand" size="sm">
+                        {metric.label}: {metric.value}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+
+                {msg.isError && (
+                  <div className="mt-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      leftIcon={<RotateCcw className="h-3 w-3" />}
+                      onClick={() => void retryLastMessage(patientContext)}
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })}
+
+        {isLoading && (
+          <div className="flex items-center gap-2 text-xs text-[var(--dw-text-muted)]">
+            <Bot className="h-4 w-4 animate-pulse text-[var(--dw-brand-primary)]" />
+            <span>DIVA is thinking...</span>
+          </div>
+        )}
+      </Card>
+
+      {/* Composer */}
+      <form className="flex items-center gap-2.5" onSubmit={handleSubmit}>
+        <Input
+          placeholder="Ask DIVA about glucose, meals, medications, or exercise..."
+          value={input}
+          disabled={isLoading}
+          onChange={(e) => setInput(e.target.value)}
+          containerClassName="flex-1"
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          pill
+          shimmer
+          loading={isLoading}
+          leftIcon={<Send className="h-4 w-4" />}
+        >
+          Send
+        </Button>
+      </form>
+    </div>
+  )
+}
