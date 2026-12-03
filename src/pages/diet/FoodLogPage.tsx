@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { ArrowLeft, Plus, Trash2, Utensils } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, StatCard } from '@/components/ui/Card'
+import { ConfirmDialog } from '@/components/ui/Dialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { SkeletonStatGrid } from '@/components/ui/Skeleton'
@@ -15,8 +17,12 @@ export function FoodLogPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const { logState, logTotals, loadFoodLog, deleteMeal } = useDietViewModel()
+  const [mealToDelete, setMealToDelete] = useState<{ id: number; title: string } | null>(null)
 
-  const handleDelete = async (id: number, title: string) => {
+  const handleDelete = async () => {
+    if (!mealToDelete) return
+    const { id, title } = mealToDelete
+    setMealToDelete(null)
     const ok = await deleteMeal(id)
     if (ok) {
       toast.success('Meal removed', `${title} deleted from your log.`)
@@ -136,7 +142,7 @@ export function FoodLogPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => void handleDelete(meal.id, meal.title)}
+                      onClick={() => setMealToDelete({ id: meal.id, title: meal.title })}
                       aria-label={`Delete ${meal.title}`}
                     >
                       <Trash2 className="h-4 w-4 text-[var(--dw-danger)]" />
@@ -148,6 +154,21 @@ export function FoodLogPage() {
           )}
         </CardBody>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(mealToDelete)}
+        onClose={() => setMealToDelete(null)}
+        onConfirm={handleDelete}
+        title="Remove logged meal?"
+        description={
+          mealToDelete
+            ? `Remove "${mealToDelete.title}" from your food log for ${logState.selectedDateLabel}?`
+            : ''
+        }
+        confirmLabel="Remove"
+        cancelLabel="Cancel"
+        tone="danger"
+      />
     </div>
   )
 }

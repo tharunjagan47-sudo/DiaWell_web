@@ -479,7 +479,7 @@ export function PatientDashboardPage() {
               title="Today's Routine"
               description="Tap any milestone to log or review"
             />
-            <CardBody className="grid grid-cols-5 gap-2">
+            <CardBody className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {(data?.routine ?? []).map((item) => {
                 const targetRoute = item.label.toLowerCase().includes('glucose')
                   ? ROUTES.GLUCOSE_LOG
