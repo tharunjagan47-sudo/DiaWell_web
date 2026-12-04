@@ -59,6 +59,7 @@ export function DivaVoiceOverlay() {
     toggleAutoSpeak,
     handleOrbTap,
     runQuickVoiceCommand,
+    replayLastResponse,
     stopSpeaking,
   } = useChatViewModel()
 
@@ -219,8 +220,23 @@ export function DivaVoiceOverlay() {
         )}
 
         {latestAiResponse && voiceState !== 'listening' && (
-          <div className="mt-3 max-h-44 w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--dw-border)] bg-[var(--dw-surface-glass)] px-4 py-3 text-left text-xs sm:text-sm leading-relaxed text-[var(--dw-text-secondary)] whitespace-pre-wrap backdrop-blur-md">
-            {renderInlineBold(latestAiResponse)}
+          <div className="mt-3 w-full max-w-xl rounded-2xl border border-[var(--dw-border)] bg-[var(--dw-surface-glass)] px-4 py-3 text-left backdrop-blur-md">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--dw-brand-primary)]">
+                DIVA Response
+              </span>
+              <button
+                type="button"
+                onClick={replayLastResponse}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--dw-border)] bg-[var(--dw-surface-card)] px-2 py-1 text-[11px] font-semibold text-[var(--dw-text-primary)] hover:border-[var(--dw-brand-primary)] cursor-pointer transition-colors"
+              >
+                <Volume2 className="h-3 w-3 text-[var(--dw-brand-primary)]" />
+                <span>Listen</span>
+              </button>
+            </div>
+            <div className="max-h-36 overflow-y-auto text-xs sm:text-sm leading-relaxed text-[var(--dw-text-secondary)] whitespace-pre-wrap">
+              {renderInlineBold(latestAiResponse)}
+            </div>
           </div>
         )}
       </div>
