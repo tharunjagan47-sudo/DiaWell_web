@@ -88,12 +88,7 @@ export function AppShellLayout() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[var(--dw-bg-canvas)] text-[var(--dw-text-primary)]">
-      {/* Subtle architectural top tint */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-56 bg-gradient-to-b from-[#7C3AED]/10 via-[#1E1B4B]/5 to-transparent dark:from-[#7C3AED]/16 dark:via-[#10B981]/5"
-      />
+    <div className="relative z-10 min-h-screen overflow-x-hidden text-[var(--dw-text-primary)]">
 
       <Sidebar
         collapsed={effectiveCollapsed}

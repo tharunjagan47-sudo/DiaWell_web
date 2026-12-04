@@ -20,7 +20,7 @@ export function OnboardingLayout() {
   const activeStepIndex = ONBOARDING_STEPS.findIndex((s) => s.path === pathname)
 
   return (
-    <div className="min-h-screen bg-[var(--dw-bg-canvas)] text-[var(--dw-text-primary)] flex flex-col">
+    <div className="relative z-10 min-h-screen text-[var(--dw-text-primary)] flex flex-col">
       <header className="border-b border-[var(--dw-border)] bg-[var(--dw-surface-glass-strong)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link to={ROUTES.DESIGN_SYSTEM}>

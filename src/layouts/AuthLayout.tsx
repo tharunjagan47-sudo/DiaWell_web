@@ -28,7 +28,7 @@ export function AuthLayout() {
   const { isDark, toggleTheme } = useTheme()
 
   return (
-    <div className="min-h-screen bg-[var(--dw-bg-canvas)] text-[var(--dw-text-primary)] grid lg:grid-cols-12">
+    <div className="relative z-10 min-h-screen text-[var(--dw-text-primary)] grid lg:grid-cols-12">
       {/* Desktop Split-Screen Brand Panel */}
       <aside className="hidden lg:flex lg:col-span-5 xl:col-span-5 flex-col justify-between dw-hero-gradient p-10 text-white relative overflow-hidden">
         <div
