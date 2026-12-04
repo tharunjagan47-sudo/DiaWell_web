@@ -26,6 +26,7 @@ import {
   startMicRmsMonitor,
   stopDivaSpeech,
   tryExecuteDivaVoiceCommand,
+  unlockDivaAudio,
   type BrowserSpeechRecognition,
   type DivaVoiceState,
 } from '@/utilities/divaVoice'
@@ -485,6 +486,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [sendInternal, stopRecognitionAndMic, stopSpeaking])
 
   const handleOrbTap = useCallback(() => {
+    unlockDivaAudio()
     if (voiceState === 'listening') {
       const rec = recognitionRef.current
       if (rec) {
@@ -512,6 +514,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const runQuickVoiceCommand = useCallback(
     async (cmd: string) => {
+      unlockDivaAudio()
       stopRecognitionAndMic()
       stopSpeaking()
       await sendInternal(cmd, null, true)
@@ -519,8 +522,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [sendInternal, stopRecognitionAndMic, stopSpeaking],
   )
 
+  const replayLastResponse = useCallback(() => {
+    unlockDivaAudio()
+    if (!latestAiResponse.trim()) return
+    speakIfVoiceActive(cleanTextForSpeech(latestAiResponse), true)
+  }, [latestAiResponse, speakIfVoiceActive])
+
   const openVoiceOverlay = useCallback(
     (options?: { autoListen?: boolean; patientContext?: ChatPatientContext | null }) => {
+      unlockDivaAudio()
       if (options?.patientContext) {
         patientContextRef.current = options.patientContext
       }
@@ -548,6 +558,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toggleAutoSpeak = useCallback(() => {
+    unlockDivaAudio()
     setIsAutoSpeakEnabled((prev) => {
       if (prev) {
         stopDivaSpeech()
@@ -581,6 +592,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       toggleAutoSpeak,
       handleOrbTap,
       runQuickVoiceCommand,
+      replayLastResponse,
       stopSpeaking,
     }),
     [
@@ -598,6 +610,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       mouthOpenness,
       openVoiceOverlay,
       partialTranscript,
+      replayLastResponse,
       retryLastMessage,
       rmsLevel,
       runQuickVoiceCommand,
