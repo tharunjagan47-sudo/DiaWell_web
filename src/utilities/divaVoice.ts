@@ -81,11 +81,87 @@ export function createDivaSpeechRecognition(lang: string): BrowserSpeechRecognit
   return rec
 }
 
+function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  )
+}
+
+let sharedUnlockAudioCtx: AudioContext | null = null
+let speechEngineUnlocked = false
+
+/**
+ * Unlocks Web Audio and WebKit speechSynthesis synchronously inside a user tap/click gesture.
+ * Required on iOS Safari & iOS PWAs so async TTS playback after API calls remains audible.
+ */
+export function unlockDivaAudio(): void {
+  if (typeof window === 'undefined') return
+
+  try {
+    const AudioCtxCtor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (AudioCtxCtor) {
+      if (!sharedUnlockAudioCtx || sharedUnlockAudioCtx.state === 'closed') {
+        sharedUnlockAudioCtx = new AudioCtxCtor()
+      }
+      if (sharedUnlockAudioCtx.state === 'suspended') {
+        void sharedUnlockAudioCtx.resume().catch(() => {})
+      }
+      const buffer = sharedUnlockAudioCtx.createBuffer(1, 1, 22050)
+      const source = sharedUnlockAudioCtx.createBufferSource()
+      source.buffer = buffer
+      source.connect(sharedUnlockAudioCtx.destination)
+      source.start(0)
+    }
+  } catch {
+    // Ignore AudioContext unlock issues
+  }
+
+  if ('speechSynthesis' in window) {
+    try {
+      const synth = window.speechSynthesis
+      synth.resume()
+      if (!speechEngineUnlocked) {
+        const primer = new SpeechSynthesisUtterance(' ')
+        primer.volume = 0
+        primer.rate = 10
+        primer.pitch = 1
+        primer.onend = () => {
+          speechEngineUnlocked = true
+        }
+        primer.onerror = () => {
+          speechEngineUnlocked = true
+        }
+        synth.speak(primer)
+        speechEngineUnlocked = true
+      }
+    } catch {
+      // Ignore primer errors
+    }
+  }
+}
+
 export async function startMicRmsMonitor(
   onRms: (level: number) => void,
 ): Promise<() => void> {
-  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+  if (typeof navigator === 'undefined') {
     return () => {}
+  }
+
+  // On iOS Safari / PWA, concurrent getUserMedia hijacks AVAudioSession alongside SpeechRecognition
+  // and routes subsequent TTS silently/to earpiece. Use lightweight synthetic RMS ripples on iOS.
+  if (isIosDevice() || !navigator.mediaDevices?.getUserMedia) {
+    let phase = 0
+    const timer = window.setInterval(() => {
+      phase += 0.45
+      onRms(0.22 + Math.abs(Math.sin(phase)) * 0.48)
+    }, 85)
+    return () => {
+      window.clearInterval(timer)
+    }
   }
 
   let stopped = false
@@ -156,10 +232,43 @@ export function cleanTextForSpeech(rawText: string): string {
     .trim()
 }
 
+let activeUtterance: SpeechSynthesisUtterance | null = null
+let activeSpeechSessionId = 0
+let activeScheduleTimer: number | null = null
+let activeSafetyTimer: number | null = null
+
 export function stopDivaSpeech(): void {
+  activeSpeechSessionId += 1
+  if (activeScheduleTimer !== null) {
+    window.clearTimeout(activeScheduleTimer)
+    activeScheduleTimer = null
+  }
+  if (activeSafetyTimer !== null) {
+    window.clearTimeout(activeSafetyTimer)
+    activeSafetyTimer = null
+  }
+  activeUtterance = null
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel()
   }
+}
+
+function splitSpeechChunks(text: string, maxLen = 190): string[] {
+  if (text.length <= maxLen) return [text]
+  const sentences = text.split(/(?<=[.!?])\s+/)
+  const chunks: string[] = []
+  let current = ''
+  for (const sentence of sentences) {
+    if (!sentence) continue
+    if ((current + ' ' + sentence).trim().length <= maxLen) {
+      current = (current + ' ' + sentence).trim()
+    } else {
+      if (current) chunks.push(current)
+      current = sentence
+    }
+  }
+  if (current) chunks.push(current)
+  return chunks.length > 0 ? chunks : [text]
 }
 
 export function speakDivaText(
@@ -184,43 +293,109 @@ export function speakDivaText(
   }
 
   const synth = window.speechSynthesis
-  synth.cancel()
+  const wasBusy = synth.speaking || synth.pending
+  stopDivaSpeech()
+  const sessionId = activeSpeechSessionId
 
-  const utterance = new SpeechSynthesisUtterance(spoken)
-  utterance.lang = lang
-  utterance.rate = 1.0
-  utterance.pitch = 1.04
-
+  const chunks = splitSpeechChunks(spoken)
   const voices = synth.getVoices()
   const langPrefix = lang.split('-')[0].toLowerCase()
-  const preferredVoice =
-    voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
-    voices.find(
-      (v) =>
-        v.lang.toLowerCase().startsWith(langPrefix) &&
-        /female|aria|jenny|samantha|heera|neerja|google|natural/i.test(v.name),
-    ) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix))
+  const preferredVoice = isIosDevice()
+    ? voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase() && v.localService) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && v.localService) ??
+      voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
+      null
+    : voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
+      voices.find(
+        (v) =>
+          v.lang.toLowerCase().startsWith(langPrefix) &&
+          /female|aria|jenny|samantha|heera|neerja|google|natural/i.test(v.name),
+      ) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
+      null
 
-  if (preferredVoice) {
-    utterance.voice = preferredVoice
+  let chunkIdx = 0
+  let startedNotified = false
+
+  const speakNextChunk = () => {
+    if (sessionId !== activeSpeechSessionId) return
+    if (chunkIdx >= chunks.length) {
+      activeUtterance = null
+      callbacks.onEnd?.()
+      return
+    }
+
+    const chunkText = chunks[chunkIdx]
+    chunkIdx += 1
+
+    const utterance = new SpeechSynthesisUtterance(chunkText)
+    utterance.lang = lang
+    utterance.volume = 1.0
+    utterance.rate = 1.0
+    utterance.pitch = 1.0
+    if (preferredVoice) {
+      utterance.voice = preferredVoice
+    }
+    activeUtterance = utterance
+
+    // Clear safety guard in case iOS skips onend
+    if (activeSafetyTimer !== null) {
+      window.clearTimeout(activeSafetyTimer)
+    }
+    const estimatedMs = Math.max(4500, chunkText.length * 110)
+    activeSafetyTimer = window.setTimeout(() => {
+      if (sessionId !== activeSpeechSessionId) return
+      if (activeUtterance === utterance) {
+        speakNextChunk()
+      }
+    }, estimatedMs)
+
+    utterance.onstart = () => {
+      if (sessionId !== activeSpeechSessionId) return
+      if (!startedNotified) {
+        startedNotified = true
+        callbacks.onStart?.()
+      }
+    }
+    utterance.onboundary = () => {
+      if (sessionId !== activeSpeechSessionId) return
+      callbacks.onWordPulse?.()
+    }
+    utterance.onend = () => {
+      if (sessionId !== activeSpeechSessionId) return
+      if (activeSafetyTimer !== null) {
+        window.clearTimeout(activeSafetyTimer)
+        activeSafetyTimer = null
+      }
+      speakNextChunk()
+    }
+    utterance.onerror = () => {
+      if (sessionId !== activeSpeechSessionId) return
+      if (activeSafetyTimer !== null) {
+        window.clearTimeout(activeSafetyTimer)
+        activeSafetyTimer = null
+      }
+      activeUtterance = null
+      callbacks.onError?.()
+    }
+
+    if (!startedNotified) {
+      startedNotified = true
+      callbacks.onStart?.()
+    }
+    synth.speak(utterance)
+    synth.resume()
   }
 
-  let finished = false
-  const complete = (isErr = false) => {
-    if (finished) return
-    finished = true
-    if (isErr) callbacks.onError?.()
-    else callbacks.onEnd?.()
+  // On iOS WebKit, cancelling and speaking on the same tick drops the new utterance.
+  if (wasBusy) {
+    activeScheduleTimer = window.setTimeout(() => {
+      activeScheduleTimer = null
+      speakNextChunk()
+    }, 80)
+  } else {
+    speakNextChunk()
   }
-
-  utterance.onstart = () => callbacks.onStart?.()
-  utterance.onboundary = () => callbacks.onWordPulse?.()
-  utterance.onend = () => complete(false)
-  utterance.onerror = () => complete(true)
-
-  callbacks.onStart?.()
-  synth.speak(utterance)
 }
 
 export type VoiceActionOutcome =
