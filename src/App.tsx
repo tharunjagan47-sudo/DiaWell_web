@@ -2,6 +2,7 @@ import { DiaWellAmbientBackground } from '@/components/brand/DiaWellAmbientBackg
 import { ToastViewport } from '@/components/ui/ToastViewport'
 import { AppRouter } from '@/routes/AppRouter'
 import { AuthProvider } from '@/store/AuthContext'
+import { ChatProvider } from '@/store/ChatContext'
 import { ThemeProvider } from '@/store/ThemeContext'
 import { ToastProvider } from '@/store/ToastContext'
 
@@ -10,9 +11,11 @@ export function App() {
     <ThemeProvider>
       <AuthProvider>
         <ToastProvider>
-          <DiaWellAmbientBackground />
-          <AppRouter />
-          <ToastViewport />
+          <ChatProvider>
+            <DiaWellAmbientBackground />
+            <AppRouter />
+            <ToastViewport />
+          </ChatProvider>
         </ToastProvider>
       </AuthProvider>
     </ThemeProvider>
