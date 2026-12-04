@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, Bell, CheckCircle2, Sparkles, Utensils } from 'lucide-react'
+﻿import { Activity, ArrowRight, Bell, CheckCircle2, Sparkles, Utensils } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -63,7 +63,7 @@ export function OnboardingPage() {
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-violet-100/85">
               Your complete diabetes companion connecting glucose telemetry, meal logging, medication
-              adherence, and Dr. JARVIS / DIVA guidance across Android and web.
+              adherence, and DIVA AI guidance across Android and web.
             </p>
           </div>
           <Button
