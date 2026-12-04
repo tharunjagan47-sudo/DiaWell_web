@@ -28,6 +28,7 @@ export interface ChatContextValue {
   toggleAutoSpeak: () => void
   handleOrbTap: () => void
   runQuickVoiceCommand: (cmd: string) => Promise<void>
+  replayLastResponse: () => void
   stopSpeaking: () => void
 }
 
