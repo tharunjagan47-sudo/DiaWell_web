@@ -3,6 +3,7 @@ import { ArrowRight, Compass, Lock, Mail, ShieldCheck } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { IosInstallPrompt } from '@/components/pwa/IosInstallPrompt'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
@@ -166,6 +167,8 @@ export function LoginPage() {
         >
           {uiState.isLoading ? 'Logging in...' : 'Sign In to DiaWell'}
         </Button>
+
+        <IosInstallPrompt fullWidth />
       </form>
 
       <div className="border-t border-[var(--dw-border)] pt-4 text-center text-xs text-[var(--dw-text-secondary)]">
