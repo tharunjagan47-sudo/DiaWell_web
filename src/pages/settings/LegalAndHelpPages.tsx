@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, FileText, HelpCircle, Shield } from 'lucide-react'
+﻿import { ArrowLeft, Bot, FileText, HelpCircle, Shield } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
@@ -28,7 +28,7 @@ export function HelpSupportPage() {
             sync directly with the DiaWell database.
           </p>
           <p>
-            <strong>Need quick guidance?</strong> Ask Dr. JARVIS / DIVA AI for personalized
+            <strong>Need quick guidance?</strong> Ask DIVA AI for personalized
             diabetes-friendly meal ideas and trend explanations.
           </p>
           <Link to={ROUTES.ASSISTANT} className="inline-block">
