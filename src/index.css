@@ -252,6 +252,50 @@ body {
   }
 }
 
+@keyframes dw-ambient-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.05);
+  }
+}
+
+@keyframes dw-ambient-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-4%, 4%, 0) scale(0.96);
+  }
+}
+
+@keyframes dw-ambient-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+.dw-ambient-drift-a {
+  animation: dw-ambient-drift-a 14s ease-in-out infinite;
+}
+
+.dw-ambient-drift-b {
+  animation: dw-ambient-drift-b 18s ease-in-out infinite;
+}
+
+.dw-ambient-pulse {
+  animation: dw-ambient-pulse 9s ease-in-out infinite;
+}
+
 .dw-animate-pop-in {
   animation: dw-pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -331,7 +375,10 @@ body {
   .dw-skeleton::after,
   .dw-btn-sheen::after,
   .dw-hero-gradient::after,
-  .dw-card-surface::after {
+  .dw-card-surface::after,
+  .dw-ambient-drift-a,
+  .dw-ambient-drift-b,
+  .dw-ambient-pulse {
     animation: none !important;
   }
 }
