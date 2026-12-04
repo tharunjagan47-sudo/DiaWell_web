@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import { AlertTriangle, Bot, RotateCcw, Send, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -62,7 +62,7 @@ export function AssistantPage() {
           </div>
           <div>
             <h2 className="text-lg font-bold tracking-tight text-[var(--dw-text-primary)]">
-              Dr. JARVIS / DIVA AI
+              DIVA AI
             </h2>
             <p className="text-xs text-[var(--dw-text-secondary)]">
               Context-aware diabetes assistant connected to your live DiaWell metrics.
