@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import {
   Activity,
   ArrowRight,
@@ -407,7 +407,7 @@ export function DesignSystemPage() {
                 Med Due Soon
               </Badge>
               <Badge tone="info" icon={<Sparkles className="h-3 w-3" />}>
-                JARVIS Ready
+                DIVA Ready
               </Badge>
               <Badge tone="danger" dot>
                 High Glucose
