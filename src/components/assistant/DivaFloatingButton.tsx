@@ -18,7 +18,7 @@ export function DivaFloatingButton() {
       onClick={() => openVoiceOverlay({ autoListen: true })}
       aria-label="Open DIVA Voice Assistant"
       title="Talk to DIVA AI Voice Robot"
-      className="group fixed right-4 bottom-24 z-30 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full border border-purple-400/50 bg-[#161524]/90 p-1.5 pr-3.5 text-white shadow-[0_10px_28px_rgba(124,58,237,0.45)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+      className="group fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] z-30 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full border border-purple-400/50 bg-[#161524]/90 p-1.5 pr-3.5 text-white shadow-[0_10px_28px_rgba(124,58,237,0.45)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
     >
       <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#7C3AED] to-[#A855F7] p-0.5">
         <img
