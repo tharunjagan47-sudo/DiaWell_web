@@ -81,26 +81,28 @@ export function Navbar({ onOpenMobileMenu, onOpenQuickCommand }: NavbarProps) {
           </button>
         )}
 
-        <Button
-          variant="soft"
-          size="sm"
-          leftIcon={<Droplets className="h-3.5 w-3.5" />}
-          onClick={() => navigate(ROUTES.GLUCOSE_LOG)}
-          className="hidden md:inline-flex"
-        >
-          Log Glucose
-        </Button>
+        <span className="hidden md:inline-flex">
+          <Button
+            variant="soft"
+            size="sm"
+            leftIcon={<Droplets className="h-3.5 w-3.5" />}
+            onClick={() => navigate(ROUTES.GLUCOSE_LOG)}
+          >
+            Log Glucose
+          </Button>
+        </span>
 
-        <Button
-          variant="primary"
-          size="sm"
-          pill
-          leftIcon={<Utensils className="h-3.5 w-3.5" />}
-          onClick={() => navigate(ROUTES.DIET)}
-          className="hidden lg:inline-flex"
-        >
-          Snap Food
-        </Button>
+        <span className="hidden lg:inline-flex">
+          <Button
+            variant="primary"
+            size="sm"
+            pill
+            leftIcon={<Utensils className="h-3.5 w-3.5" />}
+            onClick={() => navigate(ROUTES.DIET)}
+          >
+            Snap Food
+          </Button>
+        </span>
 
         <IconButton
           aria-label="Quick Log Glucose"
