@@ -1,4 +1,4 @@
-# DiaWell Web Application
+﻿# DiaWell Web Application
 
 A React + Vite + TypeScript web application for **DiaWell**, sharing the exact PHP backend (`DiaWell_backend`) and MySQL database (`diawell`) used by the DiaWell Android application (`diawell123`).
 
@@ -10,7 +10,7 @@ DiaWell is a diabetes care and wellness platform enabling patients to:
 - Log daily meals, explore nutrition & glycemic index data, and analyze meal photos using Vision AI (**Snap Food**).
 - Manage medication schedules, adherence status (`Taken`, `Snoozed`, `Skipped`, `Missed`), and reminders.
 - Log walking, running, and cycling workouts with glucose impact tracking.
-- Consult **Dr. JARVIS / DIVA AI** (powered by local Ollama `qwen2.5:0.5b` + Personal Health RAG).
+- Consult **DIVA AI** (powered by local Ollama `qwen2.5:0.5b` + Personal Health RAG).
 - Review 7-day weekly health reports, export CSV/printable clinical summaries, and manage profile/security preferences.
 
 ---
@@ -74,7 +74,7 @@ src/
 | Patient Dashboard | Implemented | Implemented (KPIs, SVG chart, tables, modals) |
 | Glucose CRUD & Trends | Implemented | Implemented |
 | Diet, Explore, Log, Summary & Snap Food | Implemented | Implemented |
-| Dr. JARVIS / DIVA AI Chat | Text + Voice | Text Chat + Quick Prompts + RAG Context |
+| DIVA AI Chat | Text + Voice | Text Chat + Quick Prompts + RAG Context |
 | Medications CRUD & Search | Implemented | Implemented |
 | Activity Tracking & History | Implemented | Implemented |
 | Weekly Report & Export | Implemented (PDF/CSV) | Implemented (Summary, CSV download, Print/PDF) |
