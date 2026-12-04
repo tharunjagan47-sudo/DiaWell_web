@@ -3,12 +3,13 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { isNavItemActive, MOBILE_DOCK_TABS } from '@/routes/routeCatalog'
 import { cn } from '@/utilities/cn'
 
-const TOUCH_SLOP_PX = 6
+const DRAG_THRESHOLD_PX = 6
 
 /**
  * Concentric Liquid-Glass Mobile Bottom Navigation Dock.
- * Uses native non-passive touch events + window mouse tracking so the nested liquid pill
- * follows your finger pixel-for-pixel on iOS Safari, iOS PWA, Android Chrome, and desktop.
+ * Unified window-level PointerEvent tracking handles mouse, touch, stylus, and mobile Chrome/Safari:
+ * - Clicking/tapping any tab glides the capsule smoothly to that index and navigates.
+ * - Dragging slides the capsule smoothly with your finger and always snaps cleanly onto a valid integer index.
  */
 export function MobileBottomDock() {
   const { pathname } = useLocation()
@@ -41,27 +42,24 @@ export function MobileBottomDock() {
   })
 
   const gestureRef = useRef({
-    mode: 'none' as 'none' | 'touch' | 'mouse',
-    touchId: -1,
+    active: false,
+    pointerId: -1,
     downX: 0,
     lastX: 0,
     lastTs: 0,
     velPxPerSec: 0,
     hasDragged: false,
     currentSlot: activeRouteIndex,
+    suppressNextClick: false,
   })
 
   const tabCount = MOBILE_DOCK_TABS.length
   const lastIndex = Math.max(1, tabCount - 1)
   const slotWidthPx = rowWidthPx > 0 ? rowWidthPx / tabCount : 0
-  const bubbleWidthPx =
-    slotWidthPx > 0 ? Math.min(96, Math.max(54, slotWidthPx + Math.min(10, slotWidthPx * 0.1))) : 68
-  const maxBubbleTravelPx = Math.max(0, rowWidthPx - bubbleWidthPx)
+  const bubbleWidthPx = slotWidthPx
 
   const stateRef = useRef({
     rowWidthPx,
-    bubbleWidthPx,
-    maxBubbleTravelPx,
     slotWidthPx,
     lastIndex,
     activeRouteIndex,
@@ -71,39 +69,27 @@ export function MobileBottomDock() {
   useEffect(() => {
     stateRef.current = {
       rowWidthPx,
-      bubbleWidthPx,
-      maxBubbleTravelPx,
       slotWidthPx,
       lastIndex,
       activeRouteIndex,
       navigate,
     }
-  }, [
-    rowWidthPx,
-    bubbleWidthPx,
-    maxBubbleTravelPx,
-    slotWidthPx,
-    lastIndex,
-    activeRouteIndex,
-    navigate,
-  ])
+  }, [rowWidthPx, slotWidthPx, lastIndex, activeRouteIndex, navigate])
 
-  // Paint GPU-accelerated transforms for the nested liquid bubble and tab magnification
   const paintFrame = useCallback(() => {
     const p = physicsRef.current
-    const { maxBubbleTravelPx: maxTravel, lastIndex: maxIdx, rowWidthPx: width } =
-      stateRef.current
+    const { slotWidthPx: slotW, lastIndex: maxIdx, rowWidthPx: width } = stateRef.current
 
-    if (bubbleRef.current && width > 0) {
+    if (bubbleRef.current && width > 0 && slotW > 0) {
       const clampedPos = Math.max(0, Math.min(maxIdx, p.pos))
       const overshoot = p.pos < 0 ? -p.pos : p.pos > maxIdx ? p.pos - maxIdx : 0
       const wallSquish = Math.min(0.11, overshoot * 0.45)
 
-      const xPx = (clampedPos / maxIdx) * maxTravel
+      const xPx = clampedPos * slotW
       const speed = p.isDragging
         ? Math.abs(p.dragVelSlots) * 0.024
         : Math.abs(p.vel) * 0.018 + Math.abs(p.target - p.pos) * 0.12
-      const stretch = Math.min(0.19, Math.max(0, speed))
+      const stretch = Math.min(0.18, Math.max(0, speed))
       const tiltDeg = p.isDragging
         ? Math.max(-2.4, Math.min(2.4, p.dragVelSlots * 0.2))
         : Math.max(-1.6, Math.min(1.6, (p.target - p.pos) * 1.15))
@@ -135,21 +121,30 @@ export function MobileBottomDock() {
         p.lastFrameTs > 0 ? Math.min(0.032, Math.max(0.001, (now - p.lastFrameTs) / 1000)) : 0.016
       p.lastFrameTs = now
 
-      // Buoyant scale spring
-      const targetScale = p.isPressed ? 1.08 : 1.0
+      const targetScale = p.isPressed ? 1.07 : 1.0
       const scaleForce = (targetScale - p.pressScale) * 520 - p.pressScaleVel * 28
       p.pressScaleVel += scaleForce * dt
       p.pressScale += p.pressScaleVel * dt
 
-      // When actively finger-dragging, lock directly onto target; otherwise spring smoothly
-      if (!p.isDragging) {
-        const stiffness = p.isPressed ? 760 : 420
-        const damping = p.isPressed ? 36 : 26
+      if (p.isDragging) {
+        // While finger is down and dragging, softly chase finger slot target so it stays silky without ever freezing
+        const stiffness = 980
+        const damping = 44
         const force = (p.target - p.pos) * stiffness - p.vel * damping
         p.vel += force * dt
         p.pos += p.vel * dt
+        p.dragVelSlots *= 0.86
       } else {
-        p.dragVelSlots *= 0.85
+        // When released or clicked, strictly enforce integer index target
+        const integerTarget = Math.round(
+          Math.max(0, Math.min(stateRef.current.lastIndex, p.target)),
+        )
+        p.target = integerTarget
+        const stiffness = p.isPressed ? 760 : 440
+        const damping = p.isPressed ? 36 : 28
+        const force = (integerTarget - p.pos) * stiffness - p.vel * damping
+        p.vel += force * dt
+        p.pos += p.vel * dt
       }
 
       paintFrame()
@@ -157,15 +152,16 @@ export function MobileBottomDock() {
       const settledPos =
         !p.isPressed &&
         !p.isDragging &&
-        Math.abs(p.target - p.pos) < 0.0012 &&
-        Math.abs(p.vel) < 0.002
+        Math.abs(p.target - p.pos) < 0.002 &&
+        Math.abs(p.vel) < 0.003
       const settledScale =
         !p.isDragging &&
-        Math.abs(targetScale - p.pressScale) < 0.0012 &&
-        Math.abs(p.pressScaleVel) < 0.002
+        Math.abs(targetScale - p.pressScale) < 0.002 &&
+        Math.abs(p.pressScaleVel) < 0.003
 
       if (settledPos && settledScale) {
-        p.pos = p.target
+        p.pos = Math.round(Math.max(0, Math.min(stateRef.current.lastIndex, p.target)))
+        p.target = p.pos
         p.vel = 0
         p.pressScale = targetScale
         p.pressScaleVel = 0
@@ -181,7 +177,7 @@ export function MobileBottomDock() {
     p.rafId = requestAnimationFrame(tick)
   }, [paintFrame])
 
-  // Measure dock track cleanly across viewport resizes
+  // Measure dock width accurately across mobile/tablet viewports
   useEffect(() => {
     const el = trackRef.current
     if (!el) return
@@ -199,7 +195,7 @@ export function MobileBottomDock() {
     return () => observer.disconnect()
   }, [])
 
-  // Sync bubble when route changes externally
+  // Sync capsule whenever active route updates externally or container resizes
   useEffect(() => {
     const p = physicsRef.current
     if (!p.isPressed && !p.isDragging) {
@@ -218,52 +214,78 @@ export function MobileBottomDock() {
     }
   }, [])
 
-  // Shared start / move / end handlers used by both non-passive TouchEvents and MouseEvents
-  const beginDrag = useCallback(
-    (clientX: number, mode: 'touch' | 'mouse', touchId = -1) => {
-      const track = trackRef.current
-      if (!track) return
-      const rect = track.getBoundingClientRect()
-      const width = rect.width
-      if (width <= 0) return
-      const slotW = width / MOBILE_DOCK_TABS.length
-      const relX = clientX - rect.left
-      const tappedIdx = Math.max(0, Math.min(MOBILE_DOCK_TABS.length - 1, Math.floor(relX / slotW)))
-
-      gestureRef.current = {
-        mode,
-        touchId,
-        downX: relX,
-        lastX: relX,
-        lastTs: performance.now(),
-        velPxPerSec: 0,
-        hasDragged: false,
-        currentSlot: tappedIdx,
-      }
-
+  const selectTabIndex = useCallback(
+    (index: number) => {
+      const clampedIdx = Math.max(0, Math.min(MOBILE_DOCK_TABS.length - 1, Math.round(index)))
       const p = physicsRef.current
-      p.isPressed = true
       p.isDragging = false
-      p.target = tappedIdx
-      setIsPressedState(true)
-      setHoveredIndex(tappedIdx)
+      p.isPressed = false
+      p.dragVelSlots = 0
+      p.target = clampedIdx
+      setIsPressedState(false)
+      setHoveredIndex(clampedIdx)
       ensureSpringLoop()
+
+      const targetTab = MOBILE_DOCK_TABS[clampedIdx]
+      if (targetTab && clampedIdx !== stateRef.current.activeRouteIndex) {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(6)
+        }
+        stateRef.current.navigate(targetTab.to)
+      }
     },
     [ensureSpringLoop],
   )
 
-  const moveDrag = useCallback(
-    (clientX: number) => {
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return
+    const track = trackRef.current
+    if (!track) return
+    const rect = track.getBoundingClientRect()
+    const width = rect.width
+    if (width <= 0) return
+
+    const count = MOBILE_DOCK_TABS.length
+    const slotW = width / count
+    const relX = event.clientX - rect.left
+    const tappedIdx = Math.max(0, Math.min(count - 1, Math.floor(relX / slotW)))
+
+    gestureRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      downX: relX,
+      lastX: relX,
+      lastTs: performance.now(),
+      velPxPerSec: 0,
+      hasDragged: false,
+      currentSlot: tappedIdx,
+      suppressNextClick: false,
+    }
+
+    const p = physicsRef.current
+    p.isPressed = true
+    p.isDragging = false
+    p.target = tappedIdx
+    setIsPressedState(true)
+    setHoveredIndex(tappedIdx)
+    ensureSpringLoop()
+  }
+
+  // Global window listeners prevent missed releases or mid-drag stalls
+  useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      const g = gestureRef.current
+      if (!g.active || event.pointerId !== g.pointerId) return
       const track = trackRef.current
       if (!track) return
+
       const rect = track.getBoundingClientRect()
       const width = rect.width
       if (width <= 0) return
 
       const count = MOBILE_DOCK_TABS.length
       const slotW = width / count
-      const g = gestureRef.current
-      const currentX = clientX - rect.left
+      const currentX = event.clientX - rect.left
       const now = performance.now()
       const dt = Math.max(0.004, (now - g.lastTs) / 1000)
       const instantVelPx = (currentX - g.lastX) / dt
@@ -271,7 +293,7 @@ export function MobileBottomDock() {
       g.lastX = currentX
       g.lastTs = now
 
-      if (!g.hasDragged && Math.abs(currentX - g.downX) > TOUCH_SLOP_PX) {
+      if (!g.hasDragged && Math.abs(currentX - g.downX) > DRAG_THRESHOLD_PX) {
         g.hasDragged = true
         physicsRef.current.isDragging = true
       }
@@ -288,13 +310,10 @@ export function MobileBottomDock() {
         const velSlots = Math.max(-14, Math.min(14, g.velPxPerSec / slotW))
         const p = physicsRef.current
         p.dragVelSlots = p.dragVelSlots * 0.5 + velSlots * 0.5
-        // Direct finger-locked position so bubble moves 1:1 with user's finger
-        p.pos = continuousIdx
         p.target = continuousIdx
-        paintFrame()
         ensureSpringLoop()
 
-        const newIdx = Math.max(0, Math.min(count - 1, Math.floor(currentX / slotW)))
+        const newIdx = Math.max(0, Math.min(count - 1, Math.round(rawIdx)))
         if (newIdx !== g.currentSlot) {
           g.currentSlot = newIdx
           setHoveredIndex(newIdx)
@@ -303,134 +322,90 @@ export function MobileBottomDock() {
           }
         }
       }
-    },
-    [ensureSpringLoop, paintFrame],
-  )
+    }
 
-  const endDrag = useCallback(
-    (cancelled: boolean, clientX?: number) => {
+    const finalize = (clientX: number | null, cancelled: boolean) => {
       const g = gestureRef.current
-      if (g.mode === 'none') return
-      g.mode = 'none'
+      if (!g.active) return
+      const wasDrag = g.hasDragged
+      g.active = false
+
+      if (wasDrag) {
+        g.suppressNextClick = true
+        window.setTimeout(() => {
+          gestureRef.current.suppressNextClick = false
+        }, 350)
+      }
 
       const track = trackRef.current
-      const width = Math.max(1, track?.getBoundingClientRect().width ?? stateRef.current.rowWidthPx)
+      const rect = track?.getBoundingClientRect()
+      const width = Math.max(1, rect?.width ?? stateRef.current.rowWidthPx)
       const count = MOBILE_DOCK_TABS.length
       const slotW = Math.max(1, width / count)
-      const finalX =
-        typeof clientX === 'number' && track ? clientX - track.getBoundingClientRect().left : g.lastX
+      const finalX = clientX !== null && rect ? clientX - rect.left : g.lastX
 
-      const { activeRouteIndex: routeIdx, navigate: goTo } = stateRef.current
-      const finalTab = cancelled
-        ? routeIdx
-        : g.hasDragged
-          ? Math.max(
-              0,
-              Math.min(
-                count - 1,
-                Math.floor(
-                  Math.max(0, Math.min(width - 1, finalX + g.velPxPerSec * 0.055)) / slotW,
-                ),
-              ),
-            )
-          : Math.max(0, Math.min(count - 1, Math.floor(g.downX / slotW)))
+      // Always land strictly on a proper integer index (even if browser cancelled a mid-drag gesture)
+      const rawCenter = wasDrag
+        ? Math.max(0, Math.min(width - 1, finalX + (cancelled ? 0 : g.velPxPerSec * 0.045))) /
+            slotW -
+          0.5
+        : g.downX / slotW - 0.5
+      const snappedIdx = Math.max(0, Math.min(count - 1, Math.round(rawCenter)))
 
       const p = physicsRef.current
-      p.isDragging = false
-      p.isPressed = false
-      p.dragVelSlots = 0
-      p.target = finalTab
-      if (g.hasDragged && !cancelled) {
-        p.vel = Math.max(-12, Math.min(12, g.velPxPerSec / slotW))
+      if (wasDrag && !cancelled) {
+        p.vel = Math.max(-10, Math.min(10, g.velPxPerSec / slotW))
       }
 
-      setIsPressedState(false)
-      setHoveredIndex(finalTab)
-      ensureSpringLoop()
-
-      if (!cancelled) {
-        const targetTab = MOBILE_DOCK_TABS[finalTab]
-        if (targetTab && finalTab !== routeIdx) {
-          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(6)
-          }
-          goTo(targetTab.to)
-        }
-      }
-    },
-    [ensureSpringLoop],
-  )
-
-  // Attach native non-passive touch listeners so iOS Safari / Chrome never hijacks horizontal drags
-  useEffect(() => {
-    const el = trackRef.current
-    if (!el) return
-
-    const onTouchStart = (event: TouchEvent) => {
-      if (event.touches.length === 0) return
-      const touch = event.touches[0]
-      if (event.cancelable) event.preventDefault()
-      beginDrag(touch.clientX, 'touch', touch.identifier)
+      selectTabIndex(snappedIdx)
     }
 
-    const onTouchMove = (event: TouchEvent) => {
+    const onPointerUp = (event: PointerEvent) => {
       const g = gestureRef.current
-      if (g.mode !== 'touch') return
-      const touch =
-        Array.from(event.touches).find((t) => t.identifier === g.touchId) ?? event.touches[0]
-      if (!touch) return
-      if (event.cancelable) event.preventDefault()
-      moveDrag(touch.clientX)
+      if (!g.active || event.pointerId !== g.pointerId) return
+      finalize(event.clientX, false)
     }
 
-    const onTouchEnd = (event: TouchEvent) => {
+    const onPointerCancel = (event: PointerEvent) => {
       const g = gestureRef.current
-      if (g.mode !== 'touch') return
-      const touch =
-        Array.from(event.changedTouches).find((t) => t.identifier === g.touchId) ??
-        event.changedTouches[0]
-      endDrag(false, touch?.clientX)
+      if (!g.active || event.pointerId !== g.pointerId) return
+      finalize(event.clientX ? event.clientX : null, true)
     }
 
-    const onTouchCancel = () => {
-      if (gestureRef.current.mode === 'touch') {
-        endDrag(true)
+    const onBlur = () => {
+      if (gestureRef.current.active) {
+        finalize(null, true)
       }
     }
 
-    const onMouseDown = (event: MouseEvent) => {
-      if (event.button !== 0) return
-      beginDrag(event.clientX, 'mouse')
+    const onTouchMoveLock = (event: TouchEvent) => {
+      if (gestureRef.current.active && event.cancelable) {
+        event.preventDefault()
+      }
     }
 
-    const onWindowMouseMove = (event: MouseEvent) => {
-      if (gestureRef.current.mode !== 'mouse') return
-      moveDrag(event.clientX)
-    }
-
-    const onWindowMouseUp = (event: MouseEvent) => {
-      if (gestureRef.current.mode !== 'mouse') return
-      endDrag(false, event.clientX)
-    }
-
-    el.addEventListener('touchstart', onTouchStart, { passive: false })
-    el.addEventListener('touchmove', onTouchMove, { passive: false })
-    el.addEventListener('touchend', onTouchEnd, { passive: true })
-    el.addEventListener('touchcancel', onTouchCancel, { passive: true })
-    el.addEventListener('mousedown', onMouseDown)
-    window.addEventListener('mousemove', onWindowMouseMove)
-    window.addEventListener('mouseup', onWindowMouseUp)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
+    window.addEventListener('touchmove', onTouchMoveLock, { passive: false })
+    window.addEventListener('blur', onBlur)
 
     return () => {
-      el.removeEventListener('touchstart', onTouchStart)
-      el.removeEventListener('touchmove', onTouchMove)
-      el.removeEventListener('touchend', onTouchEnd)
-      el.removeEventListener('touchcancel', onTouchCancel)
-      el.removeEventListener('mousedown', onMouseDown)
-      window.removeEventListener('mousemove', onWindowMouseMove)
-      window.removeEventListener('mouseup', onWindowMouseUp)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
+      window.removeEventListener('touchmove', onTouchMoveLock)
+      window.removeEventListener('blur', onBlur)
     }
-  }, [beginDrag, moveDrag, endDrag])
+  }, [ensureSpringLoop, selectTabIndex])
+
+  const handleTabClick = (index: number) => {
+    if (gestureRef.current.suppressNextClick) {
+      gestureRef.current.suppressNextClick = false
+      return
+    }
+    selectTabIndex(index)
+  }
 
   const displayActiveIndex = isPressedState ? hoveredIndex : activeRouteIndex
 
@@ -456,9 +431,10 @@ export function MobileBottomDock() {
           className="pointer-events-none absolute inset-x-4 top-0.5 h-3.5 rounded-full bg-gradient-to-b from-white/50 to-transparent dark:from-white/16"
         />
 
-        {/* 2. Interactive Drag & Tap Track */}
+        {/* 2. Interactive Drag & Click Track */}
         <div
           ref={trackRef}
+          onPointerDown={handlePointerDown}
           style={{ touchAction: 'none', overscrollBehaviorX: 'contain' }}
           className="relative flex h-full w-full items-center select-none cursor-grab active:cursor-grabbing"
         >
@@ -483,7 +459,7 @@ export function MobileBottomDock() {
             </div>
           )}
 
-          {/* 2B. Equal-Weight Tab Items with Live Optical Lens Magnification */}
+          {/* 2B. Equal-Weight Draggable & Clickable Tab Items */}
           {MOBILE_DOCK_TABS.map((tab, index) => {
             const Icon = tab.icon
             const active = index === displayActiveIndex
@@ -497,23 +473,19 @@ export function MobileBottomDock() {
                 type="button"
                 aria-label={tab.label}
                 aria-current={active ? 'page' : undefined}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    navigate(tab.to)
-                  }
-                }}
+                onClick={() => handleTabClick(index)}
+                style={{ touchAction: 'none' }}
                 className={cn(
-                  'pointer-events-none relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full will-change-transform transition-colors duration-150 focus:outline-none',
+                  'relative z-10 flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full will-change-transform transition-colors duration-150 focus:outline-none',
                   active
                     ? 'text-[#6D28D9] dark:text-white'
                     : 'text-[#111827]/78 dark:text-[#D1D5DB]/85',
                 )}
               >
-                <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <Icon className="h-[18px] w-[18px] shrink-0 pointer-events-none" aria-hidden="true" />
                 <span
                   className={cn(
-                    'max-w-full truncate px-1 text-[9.5px] sm:text-[10.5px] leading-none transition-opacity duration-150',
+                    'pointer-events-none max-w-full truncate px-1 text-[9.5px] sm:text-[10.5px] leading-none transition-opacity duration-150',
                     active
                       ? 'font-extrabold opacity-100 text-[#6D28D9] dark:text-[#F3E8FF]'
                       : 'font-semibold opacity-85',
