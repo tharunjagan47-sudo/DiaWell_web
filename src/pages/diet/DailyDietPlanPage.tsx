@@ -31,10 +31,60 @@ const HEALTH_FOCUSES = [
   'High Protein',
 ]
 
+async function compressImageForVision(file: File): Promise<File> {
+  if (typeof document === 'undefined' || !file.type.startsWith('image/')) {
+    return file
+  }
+  return new Promise((resolve) => {
+    const img = new Image()
+    const objectUrl = URL.createObjectURL(file)
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl)
+      const maxDim = 1024
+      let { width, height } = img
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width)
+          width = maxDim
+        } else {
+          width = Math.round((width * maxDim) / height)
+          height = maxDim
+        }
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        resolve(file)
+        return
+      }
+      ctx.drawImage(img, 0, 0, width, height)
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file)
+            return
+          }
+          resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }))
+        },
+        'image/jpeg',
+        0.82,
+      )
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      resolve(file)
+    }
+    img.src = objectUrl
+  })
+}
+
 export function DailyDietPlanPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const cameraInputRef = useRef<HTMLInputElement | null>(null)
 
   const {
     aiState,
@@ -53,7 +103,8 @@ export function DailyDietPlanPage() {
 
   const handleFileChange = async (file?: File | null) => {
     if (!file) return
-    const result = await analyzeFoodPhoto({ file, mealType: snapMealType })
+    const compressed = await compressImageForVision(file)
+    const result = await analyzeFoodPhoto({ file: compressed, mealType: snapMealType })
     if (result) {
       toast.success('Meal analyzed', `${result.dish_name} (${result.calories} kcal)`)
     }
@@ -142,7 +193,22 @@ export function DailyDietPlanPage() {
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={(e) => void handleFileChange(e.target.files?.[0])}
+              onChange={(e) => {
+                void handleFileChange(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                void handleFileChange(e.target.files?.[0])
+                e.target.value = ''
+              }}
             />
 
             <Button
@@ -150,12 +216,22 @@ export function DailyDietPlanPage() {
               pill
               shimmer
               loading={snapFoodState.isAnalyzing}
-              leftIcon={<Upload className="h-4 w-4" />}
-              onClick={() => fileInputRef.current?.click()}
+              leftIcon={<Camera className="h-4 w-4" />}
+              onClick={() => cameraInputRef.current?.click()}
             >
               {snapFoodState.isAnalyzing
                 ? `Analyzing (${snapFoodState.uploadProgress}%)...`
-                : 'Upload Meal Photo'}
+                : 'Take Photo'}
+            </Button>
+
+            <Button
+              variant="secondary"
+              pill
+              loading={snapFoodState.isAnalyzing}
+              leftIcon={<Upload className="h-4 w-4" />}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Gallery Upload
             </Button>
           </div>
 
