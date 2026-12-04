@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Lock, LogOut } from 'lucide-react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { DivaFloatingButton } from '@/components/assistant/DivaFloatingButton'
@@ -10,6 +10,7 @@ import { Sidebar } from '@/components/navigation/Sidebar'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog, Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
+import { SkeletonStatGrid } from '@/components/ui/Skeleton'
 import { sessionManager } from '@/data/local/sessionManager'
 import { authRepository } from '@/data/repository/authRepository'
 import { useAuth } from '@/hooks/useAuth'
@@ -113,7 +114,9 @@ export function AppShellLayout() {
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10 lg:px-8">
-          <Outlet />
+          <Suspense fallback={<SkeletonStatGrid count={4} />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
