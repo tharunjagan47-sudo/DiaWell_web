@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { ArrowRight, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
@@ -38,7 +38,7 @@ export function QuickJumpDialog({ open, onClose }: QuickJumpDialogProps) {
     >
       <div className="space-y-4">
         <Input
-          placeholder="Search routes, Android screens, or domains (e.g. glucose, meds, jarvis)..."
+          placeholder="Search routes, Android screens, or domains (e.g. glucose, meds, DIVA)..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           leftIcon={<Search className="h-4 w-4" />}
