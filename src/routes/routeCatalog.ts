@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   BarChart3,
   Bell,
@@ -56,7 +56,7 @@ export const ROUTES = {
   DIET_LOG: '/app/diet/log',
   DIET_SUMMARY: '/app/diet/summary',
 
-  // Dr. JARVIS AI
+  // DIVA AI
   ASSISTANT: '/app/assistant',
 
   // Medications Domain
@@ -123,8 +123,8 @@ export const WORKSPACE_NAV_SECTIONS: NavSectionConfig[] = [
       },
       {
         id: 'assistant',
-        label: 'Dr. JARVIS AI',
-        shortLabel: 'JARVIS',
+        label: 'DIVA AI',
+        shortLabel: 'DIVA',
         to: ROUTES.ASSISTANT,
         icon: Bot,
         badge: 'AI',
@@ -228,7 +228,7 @@ export const MOBILE_DOCK_TABS: NavItemConfig[] = [
   },
   {
     id: 'assistant',
-    label: 'JARVIS AI',
+    label: 'DIVA AI',
     to: ROUTES.ASSISTANT,
     icon: Bot,
     matchPrefixes: ['/app/assistant'],
@@ -433,7 +433,7 @@ export const ROUTE_CATALOG: RouteMeta[] = [
   },
   {
     path: ROUTES.ASSISTANT,
-    title: 'Dr. JARVIS AI Health Companion',
+    title: 'DIVA AI Health Companion',
     subtitle: 'Context-aware diabetes assistant powered by your live glucose, meal, and activity records.',
     section: 'AI Companion',
     androidScreen: 'AiChatbotScreen.kt',
@@ -648,7 +648,7 @@ export const ROUTE_CATALOG: RouteMeta[] = [
   {
     path: ROUTES.SETTINGS_HELP,
     title: 'Help & Support',
-    subtitle: 'Diabetes care FAQs, Dr. JARVIS quick assistance, and contact channels.',
+    subtitle: 'Diabetes care FAQs, DIVA AI quick assistance, and contact channels.',
     section: 'Settings',
     androidScreen: 'HelpSupportScreen.kt',
     endpoints: ['Local Help & AI Routing'],
