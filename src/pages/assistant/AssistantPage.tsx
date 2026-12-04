@@ -1,5 +1,5 @@
-﻿import { useState, type FormEvent } from 'react'
-import { AlertTriangle, Bot, RotateCcw, Send, Sparkles, Trash2 } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { AlertTriangle, Bot, Mic, RotateCcw, Send, Sparkles, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -33,8 +33,14 @@ const QUICK_PROMPTS = [
 export function AssistantPage() {
   const { session } = useAuth()
   const { uiState: homeState } = useHomeViewModel()
-  const { messages, isLoading, sendMessage, retryLastMessage, clearConversation } =
-    useChatViewModel()
+  const {
+    messages,
+    isLoading,
+    sendMessage,
+    retryLastMessage,
+    clearConversation,
+    openVoiceOverlay,
+  } = useChatViewModel()
 
   const [input, setInput] = useState('')
 
@@ -57,27 +63,51 @@ export function AssistantPage() {
     <div className="dw-animate-pop-in mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl dw-brand-gradient text-white shadow-[var(--dw-shadow-brand)]">
-            <Bot className="h-5 w-5" />
-          </div>
+          <button
+            type="button"
+            onClick={() => openVoiceOverlay({ autoListen: true, patientContext })}
+            title="Launch DIVA Voice Robot"
+            className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-purple-400/50 bg-[#161524] p-0.5 shadow-[var(--dw-shadow-brand)] hover:scale-105 transition-transform cursor-pointer"
+          >
+            <img
+              src="/diva/diva_avatar.png"
+              alt="DIVA Assistant Robot"
+              className="h-full w-full rounded-[14px] object-cover"
+            />
+            <span className="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-cyan-400 text-[#0F0E17] shadow">
+              <Mic className="h-3 w-3" />
+            </span>
+          </button>
           <div>
             <h2 className="text-lg font-bold tracking-tight text-[var(--dw-text-primary)]">
               DIVA AI
             </h2>
             <p className="text-xs text-[var(--dw-text-secondary)]">
-              Context-aware diabetes assistant connected to your live DiaWell metrics.
+              Context-aware diabetes assistant &amp; hands-free voice robot.
             </p>
           </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-          onClick={clearConversation}
-        >
-          Clear Chat
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            pill
+            shimmer
+            leftIcon={<Mic className="h-3.5 w-3.5" />}
+            onClick={() => openVoiceOverlay({ autoListen: true, patientContext })}
+          >
+            Voice Robot
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+            onClick={clearConversation}
+          >
+            Clear Chat
+          </Button>
+        </div>
       </div>
 
       {/* Quick Prompts */}
@@ -162,12 +192,23 @@ export function AssistantPage() {
       {/* Composer */}
       <form className="flex items-center gap-2.5" onSubmit={handleSubmit}>
         <Input
-          placeholder="Ask DIVA about glucose, meals, medications, or exercise..."
+          placeholder="Ask DIVA or say 'Log sugar 115' / 'Remind Metformin at 8 PM'..."
           value={input}
           disabled={isLoading}
           onChange={(e) => setInput(e.target.value)}
           containerClassName="flex-1"
         />
+        <Button
+          type="button"
+          variant="secondary"
+          pill
+          onClick={() => openVoiceOverlay({ autoListen: true, patientContext })}
+          aria-label="Speak to DIVA Voice Robot"
+          title="Speak to DIVA Voice Robot"
+          leftIcon={<Mic className="h-4 w-4 text-[var(--dw-brand-primary)]" />}
+        >
+          <span className="hidden sm:inline">Speak</span>
+        </Button>
         <Button
           type="submit"
           variant="primary"
