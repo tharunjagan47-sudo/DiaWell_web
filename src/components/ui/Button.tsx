@@ -43,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       variant = 'primary',
       size = 'md',
       pill = false,
-      shimmer = false,
+      shimmer = true,
       loading = false,
       fullWidth = false,
       leftIcon,
@@ -64,7 +64,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={isDisabled}
         className={cn(
-          'relative inline-flex items-center justify-center font-semibold tracking-tight transition-all duration-150 select-none cursor-pointer',
+          'relative inline-flex max-w-full items-center justify-center font-semibold tracking-tight transition-all duration-150 select-none cursor-pointer',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dw-brand-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--dw-bg-canvas)]',
           'disabled:opacity-55 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.985]',
           pill ? 'rounded-full' : 'rounded-xl',
