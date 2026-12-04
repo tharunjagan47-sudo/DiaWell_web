@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Lock, LogOut } from 'lucide-react'
 import { Outlet, useNavigate } from 'react-router-dom'
+import { DivaFloatingButton } from '@/components/assistant/DivaFloatingButton'
+import { DivaVoiceOverlay } from '@/components/assistant/DivaVoiceOverlay'
 import { MobileBottomDock } from '@/components/navigation/MobileBottomDock'
 import { Navbar } from '@/components/navigation/Navbar'
 import { QuickJumpDialog } from '@/components/navigation/QuickJumpDialog'
@@ -116,6 +118,9 @@ export function AppShellLayout() {
       </div>
 
       <MobileBottomDock />
+
+      <DivaFloatingButton />
+      <DivaVoiceOverlay />
 
       <QuickJumpDialog open={quickJumpOpen} onClose={() => setQuickJumpOpen(false)} />
 
