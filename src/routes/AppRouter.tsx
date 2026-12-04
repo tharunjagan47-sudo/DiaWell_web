@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { SkeletonStatGrid } from '@/components/ui/Skeleton'
 import { sessionManager } from '@/data/local/sessionManager'
@@ -242,10 +242,19 @@ export function AppRouter() {
               <Route path="medications/reminder/:medId" element={<MedicationDetailPage />} />
 
               {/* Activity & Fitness */}
-              <Route path="activity" element={<ActivityPage />} />
-              <Route path="activity/walking" element={<ActivityPage defaultActivity="Walking" />} />
-              <Route path="activity/running" element={<ActivityPage defaultActivity="Running" />} />
-              <Route path="activity/cycling" element={<ActivityPage defaultActivity="Cycling" />} />
+              <Route path="activity" element={<ActivityPage key="all" />} />
+              <Route
+                path="activity/walking"
+                element={<ActivityPage key="walking" defaultActivity="Walking" />}
+              />
+              <Route
+                path="activity/running"
+                element={<ActivityPage key="running" defaultActivity="Running" />}
+              />
+              <Route
+                path="activity/cycling"
+                element={<ActivityPage key="cycling" defaultActivity="Cycling" />}
+              />
               <Route path="activity/history" element={<ActivityHistoryPage />} />
 
               {/* Reports & Export */}
