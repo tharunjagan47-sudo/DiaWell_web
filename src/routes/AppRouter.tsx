@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+﻿import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { SkeletonStatGrid } from '@/components/ui/Skeleton'
 import { sessionManager } from '@/data/local/sessionManager'
@@ -232,7 +232,7 @@ export function AppRouter() {
               <Route path="diet/log" element={<FoodLogPage />} />
               <Route path="diet/summary" element={<NutritionSummaryPage />} />
 
-              {/* Dr. JARVIS AI Companion */}
+              {/* DIVA AI Companion */}
               <Route path="assistant" element={<AssistantPage />} />
 
               {/* Medications */}
