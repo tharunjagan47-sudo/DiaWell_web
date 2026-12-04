@@ -88,7 +88,7 @@ export function AppShellLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dw-bg-canvas)] text-[var(--dw-text-primary)]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--dw-bg-canvas)] text-[var(--dw-text-primary)]">
       {/* Subtle architectural top tint */}
       <div
         aria-hidden="true"
@@ -115,7 +115,7 @@ export function AppShellLayout() {
           onOpenQuickCommand={() => setQuickJumpOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-26 sm:px-6 md:pb-10 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10 lg:px-8">
           <Outlet />
         </main>
       </div>
