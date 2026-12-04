@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   ArrowRight,
   Bot,
@@ -171,7 +171,7 @@ export function HomeBlueprintPage() {
               {[
                 { label: 'Glucose History', to: ROUTES.GLUCOSE_HISTORY, icon: Droplets },
                 { label: 'Daily Diet Plan', to: ROUTES.DIET, icon: Utensils },
-                { label: 'Dr. JARVIS AI Chat', to: ROUTES.ASSISTANT, icon: Bot },
+                { label: 'DIVA AI Chat', to: ROUTES.ASSISTANT, icon: Bot },
                 { label: 'Medication Schedule', to: ROUTES.MEDS, icon: CalendarClock },
               ].map((item) => {
                 const Icon = item.icon
