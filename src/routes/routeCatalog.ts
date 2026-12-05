@@ -1,4 +1,4 @@
-﻿import {
+import {
   Activity,
   BarChart3,
   Bell,
@@ -215,13 +215,15 @@ export const MOBILE_DOCK_TABS: NavItemConfig[] = [
   {
     id: 'home',
     label: 'Home',
+    shortLabel: 'Home',
     to: ROUTES.HOME,
     icon: Home,
-    matchPrefixes: ['/app/home'],
+    matchPrefixes: ['/app/home', '/app/notifications'],
   },
   {
     id: 'diet',
     label: 'Diet',
+    shortLabel: 'Diet',
     to: ROUTES.DIET,
     icon: Utensils,
     matchPrefixes: ['/app/diet'],
@@ -229,6 +231,7 @@ export const MOBILE_DOCK_TABS: NavItemConfig[] = [
   {
     id: 'assistant',
     label: 'DIVA AI',
+    shortLabel: 'AI',
     to: ROUTES.ASSISTANT,
     icon: Bot,
     matchPrefixes: ['/app/assistant'],
@@ -236,6 +239,7 @@ export const MOBILE_DOCK_TABS: NavItemConfig[] = [
   {
     id: 'meds',
     label: 'Meds',
+    shortLabel: 'Meds',
     to: ROUTES.MEDS,
     icon: Pill,
     matchPrefixes: ['/app/medications'],
@@ -243,6 +247,7 @@ export const MOBILE_DOCK_TABS: NavItemConfig[] = [
   {
     id: 'reports',
     label: 'Reports',
+    shortLabel: 'Reports',
     to: ROUTES.REPORTS,
     icon: BarChart3,
     matchPrefixes: ['/app/reports'],
