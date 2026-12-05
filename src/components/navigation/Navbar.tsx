@@ -147,7 +147,7 @@ export function Navbar({ onOpenMobileMenu, onOpenQuickCommand }: NavbarProps) {
         <Link
           to={ROUTES.SETTINGS_PROFILE}
           aria-label="Patient profile"
-          className="hidden sm:inline-flex items-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dw-brand-primary)]"
+          className="inline-flex items-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dw-brand-primary)]"
         >
           <Avatar
             name={session?.fullName ?? 'Patient'}
