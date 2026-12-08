@@ -3,7 +3,6 @@ import {
   Droplets,
   Menu,
   Moon,
-  Palette,
   Plus,
   Search,
   Sun,
@@ -112,17 +111,6 @@ export function Navbar({ onOpenMobileMenu, onOpenQuickCommand }: NavbarProps) {
           className="md:hidden"
         >
           <Plus className="h-4 w-4" />
-        </IconButton>
-
-        <IconButton
-          aria-label="Design System Studio"
-          variant="ghost"
-          size="sm"
-          pill={false}
-          onClick={() => navigate(ROUTES.DESIGN_SYSTEM)}
-          className="hidden sm:inline-flex"
-        >
-          <Palette className="h-4 w-4" />
         </IconButton>
 
         <Link to={ROUTES.NOTIFICATIONS} aria-label="View notifications" className="relative">
