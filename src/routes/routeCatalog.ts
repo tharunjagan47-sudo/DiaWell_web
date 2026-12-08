@@ -10,7 +10,6 @@ import {
   HelpCircle,
   Home,
   Lock,
-  Palette,
   Pill,
   Settings,
   Shield,
@@ -23,7 +22,6 @@ import type { AuthAccessState } from '@/types/api'
 
 export const ROUTES = {
   ROOT: '/',
-  DESIGN_SYSTEM: '/design-system',
 
   // Public / Guest Auth & Onboarding
   ONBOARDING: '/onboarding',
@@ -198,14 +196,6 @@ export const WORKSPACE_NAV_SECTIONS: NavSectionConfig[] = [
         icon: Settings,
         matchPrefixes: ['/app/settings'],
       },
-      {
-        id: 'design-system',
-        label: 'Design System',
-        shortLabel: 'UI Kit',
-        to: ROUTES.DESIGN_SYSTEM,
-        icon: Palette,
-        matchPrefixes: ['/design-system'],
-      },
     ],
   },
 ]
@@ -266,16 +256,6 @@ export interface RouteMeta {
 }
 
 export const ROUTE_CATALOG: RouteMeta[] = [
-  {
-    path: ROUTES.DESIGN_SYSTEM,
-    title: 'DiaWell Design System & Layout Studio',
-    subtitle: 'Tokens, typography, reusable components, overlays, and responsive navigation.',
-    section: 'Foundation',
-    androidScreen: 'Color.kt, Theme.kt, Type.kt, FluidGlassButtons.kt',
-    endpoints: ['Static UI Foundation'],
-    allowedStates: ['guest', 'onboarding_profile', 'locked', 'authenticated'],
-    icon: Palette,
-  },
   {
     path: ROUTES.ONBOARDING,
     title: 'Welcome Onboarding',
