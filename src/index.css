@@ -469,7 +469,35 @@ body {
   border-radius: 9999px;
 }
 
+@keyframes dw-page-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.dw-page-enter {
+  animation: dw-page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dw-card-surface {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.dw-card-surface:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.dw-card-surface:active {
+  transform: scale(0.99);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .dw-page-enter,
   .dw-animate-pop-in,
   .dw-animate-dialog-in,
   .dw-animate-toast-in,

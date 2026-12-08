@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Lock, LogOut } from 'lucide-react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DivaFloatingButton } from '@/components/assistant/DivaFloatingButton'
 import { DivaVoiceOverlay } from '@/components/assistant/DivaVoiceOverlay'
 import { MobileBottomDock } from '@/components/navigation/MobileBottomDock'
@@ -115,7 +115,9 @@ export function AppShellLayout() {
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10 lg:px-8">
           <Suspense fallback={<SkeletonStatGrid count={4} />}>
-            <Outlet />
+            <div key={useLocation().pathname} className="dw-page-enter">
+              <Outlet />
+            </div>
           </Suspense>
         </main>
       </div>
