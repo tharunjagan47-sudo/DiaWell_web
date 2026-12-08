@@ -67,6 +67,10 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
+  if (appEnv.apiBaseUrl.includes('ngrok')) {
+    config.headers.set('ngrok-skip-browser-warning', 'true')
+  }
+
   const userId = sessionManager.getUserId()
   if (userId && userId > 0) {
     config.headers.set('X-User-Id', String(userId))
