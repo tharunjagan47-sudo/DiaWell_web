@@ -1,4 +1,4 @@
-import { Activity, Moon, Palette, ShieldCheck, Sun, Utensils } from 'lucide-react'
+import { Activity, Moon, ShieldCheck, Sun, Utensils } from 'lucide-react'
 import { Link, Outlet } from 'react-router-dom'
 import { DiaWellLogo } from '@/components/brand/DiaWellLogo'
 import { Badge } from '@/components/ui/Badge'
@@ -41,7 +41,7 @@ export function AuthLayout() {
         />
 
         <div className="relative z-10 flex items-center justify-between">
-          <Link to={ROUTES.DESIGN_SYSTEM}>
+          <Link to={ROUTES.ROOT}>
             <DiaWellLogo size="md" showWordmark showTagline wordmarkTone="light" />
           </Link>
           <Badge tone="brand" className="bg-white/15 border-white/25 text-white">
@@ -88,25 +88,17 @@ export function AuthLayout() {
             <ShieldCheck className="h-4 w-4 text-[#6EE7B7]" />
             Designed around your wellbeing
           </span>
-          <Link to={ROUTES.DESIGN_SYSTEM} className="font-semibold text-white hover:underline">
-            View Design System
-          </Link>
         </div>
       </aside>
 
       {/* Main Form Region */}
       <main className="lg:col-span-7 flex flex-col justify-between px-4 py-6 sm:px-8 lg:px-12">
         <div className="flex items-center justify-between">
-          <Link to={ROUTES.DESIGN_SYSTEM} className="lg:hidden">
+          <Link to={ROUTES.ROOT} className="lg:hidden">
             <DiaWellLogo size="sm" showWordmark />
           </Link>
 
           <div className="ml-auto flex items-center gap-2">
-            <Link to={ROUTES.DESIGN_SYSTEM}>
-              <IconButton aria-label="Open Design System" variant="ghost" size="sm" pill={false}>
-                <Palette className="h-4 w-4" />
-              </IconButton>
-            </Link>
             <IconButton
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               variant="secondary"
