@@ -127,7 +127,7 @@ export function AssistantPage() {
       </div>
 
       {/* Message Thread */}
-      <Card padding="md" className="min-h-[420px] max-h-[60vh] overflow-y-auto space-y-4">
+      <Card padding="md" className="min-h-[320px] space-y-4">
         {messages.map((msg) => {
           const isUser = msg.sender === 'user'
           return (
