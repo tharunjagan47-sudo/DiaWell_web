@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight, Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
@@ -33,7 +33,7 @@ export function QuickJumpDialog({ open, onClose }: QuickJumpDialogProps) {
       open={open}
       onClose={onClose}
       title="Quick Navigation"
-      description="Jump directly to any DiaWell workspace route, screen blueprint, or clinical flow."
+      description="Jump directly to any DiaWell workspace module or clinical flow."
       size="lg"
     >
       <div className="space-y-4">
