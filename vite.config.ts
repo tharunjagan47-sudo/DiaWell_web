@@ -7,10 +7,31 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const backendTarget =
-    env.DEV_BACKEND_TARGET || env.VITE_BACKEND_TARGET || 'http://127.0.0.1/DiaWell_backend'
+    env.DEV_BACKEND_TARGET ||
+    env.VITE_BACKEND_TARGET ||
+    'https://popcorn-clothing-pungent.ngrok-free.dev/DiaWell_backend'
   const proxyPrefix = env.VITE_API_BASE_URL?.startsWith('/')
     ? env.VITE_API_BASE_URL.replace(/\/+$/, '')
     : '/diawell_backend'
+
+  const backendProxy = {
+    [proxyPrefix]: {
+      target: backendTarget,
+      changeOrigin: true,
+      secure: true,
+      timeout: 95000,
+      proxyTimeout: 95000,
+      headers: {
+        'ngrok-skip-browser-warning': 'true',
+      },
+      cookieDomainRewrite: '',
+      cookiePathRewrite: {
+        '/DiaWell_backend': '/',
+        '/diawell_backend': '/',
+      },
+      rewrite: (path: string) => path.slice(proxyPrefix.length) || '/',
+    },
+  }
 
   return {
     plugins: [
@@ -43,20 +64,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: false,
-      proxy: {
-        [proxyPrefix]: {
-          target: backendTarget,
-          changeOrigin: true,
-          timeout: 95000,
-          proxyTimeout: 95000,
-          cookieDomainRewrite: '',
-          cookiePathRewrite: {
-            '/DiaWell_backend': '/',
-            '/diawell_backend': '/',
-          },
-          rewrite: (path) => path.slice(proxyPrefix.length) || '/',
-        },
-      },
+      proxy: backendProxy,
+    },
+    preview: {
+      proxy: backendProxy,
     },
   }
 })
