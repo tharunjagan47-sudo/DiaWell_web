@@ -1,4 +1,4 @@
-import { Moon, Palette, ShieldCheck, Sun } from 'lucide-react'
+import { Moon, ShieldCheck, Sun } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { DiaWellLogo } from '@/components/brand/DiaWellLogo'
 import { Badge } from '@/components/ui/Badge'
@@ -23,7 +23,7 @@ export function OnboardingLayout() {
     <div className="relative z-10 min-h-screen text-[var(--dw-text-primary)] flex flex-col">
       <header className="border-b border-[var(--dw-border)] bg-[var(--dw-surface-glass-strong)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to={ROUTES.DESIGN_SYSTEM}>
+          <Link to={ROUTES.ROOT}>
             <DiaWellLogo size="sm" showWordmark />
           </Link>
 
@@ -55,11 +55,6 @@ export function OnboardingLayout() {
             <Badge tone="brand" size="sm" className="hidden sm:inline-flex">
               Guided Setup
             </Badge>
-            <Link to={ROUTES.DESIGN_SYSTEM}>
-              <IconButton aria-label="Design System" variant="ghost" size="sm" pill={false}>
-                <Palette className="h-4 w-4" />
-              </IconButton>
-            </Link>
             <IconButton
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               variant="secondary"
