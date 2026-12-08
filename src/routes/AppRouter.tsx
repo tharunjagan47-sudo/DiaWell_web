@@ -47,9 +47,6 @@ const PatientDashboardPage = lazy(() =>
     default: m.PatientDashboardPage,
   })),
 )
-const DesignSystemPage = lazy(() =>
-  import('@/pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })),
-)
 const DailyDietPlanPage = lazy(() =>
   import('@/pages/diet/DailyDietPlanPage').then((m) => ({ default: m.DailyDietPlanPage })),
 )
@@ -149,11 +146,6 @@ function RootEntryRedirect() {
   )
 }
 
-function DesignSystemHost() {
-  const { accessState } = useAuth()
-  return accessState === 'authenticated' ? <AppShellLayout /> : <MainLayout />
-}
-
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -167,11 +159,6 @@ export function AppRouter() {
         <Routes>
           {/* Role & Auth-State Entry Redirect */}
           <Route path={ROUTES.ROOT} element={<RootEntryRedirect />} />
-
-          {/* Design System Showcase */}
-          <Route element={<DesignSystemHost />}>
-            <Route path={ROUTES.DESIGN_SYSTEM} element={<DesignSystemPage />} />
-          </Route>
 
           {/* Public Guest Auth Routes */}
           <Route element={<RouteGuard allowedStates={['guest']} />}>
