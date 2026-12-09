@@ -518,14 +518,39 @@ export function ExportRecordsPage() {
               </div>
             </section>
 
-            {/* Clinical Assessment & Care Notes */}
+            {/* Clinical Assessment & ML Insights */}
             <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 text-xs">
-              <p className="font-bold uppercase tracking-wider text-purple-700">
-                Clinical Assessment &amp; Care Notes
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bold uppercase tracking-wider text-purple-700">
+                  Clinical Assessment &amp; ML Insights
+                </p>
+                {data.ml_insights && (
+                  <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[10px] font-semibold text-purple-800">
+                    {data.ml_insights.algorithm} • {data.ml_insights.risk_confidence_pct}% confidence
+                  </span>
+                )}
+              </div>
               <p className="mt-1.5 font-semibold text-slate-900">
-                Overall Status: {data.summary.care_status}
+                Overall Status: {data.ml_insights?.risk_level || data.summary.care_status}
               </p>
+              {data.ml_insights && (
+                <>
+                  <p className="mt-1 font-semibold text-purple-800">
+                    7-Day Forecast: {data.ml_insights.predicted_7d_avg_glucose} mg/dL avg • Est.
+                    eHbA1c {data.ml_insights.predicted_7d_ehba1c}%
+                  </p>
+                  <p className="mt-1.5 text-slate-700">
+                    {data.ml_insights.clinical_assessment_note}
+                  </p>
+                  {data.ml_insights.key_drivers.length > 0 && (
+                    <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-700">
+                      {data.ml_insights.key_drivers.map((driver, i) => (
+                        <li key={i}>{driver}</li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
               <p className="mt-2 text-slate-500">
                 Physician Review Notes: ________________________________________________________
               </p>

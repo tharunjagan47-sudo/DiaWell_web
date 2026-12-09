@@ -70,6 +70,17 @@ export interface ExportRecordsData {
   medications: Array<Record<string, unknown>>
   activity_logs: Array<Record<string, unknown>>
   export_text?: string | null
+  ml_insights?: MlReportInsights | null
+}
+
+export interface MlReportInsights {
+  algorithm: string
+  risk_level: string
+  risk_confidence_pct: number
+  predicted_7d_avg_glucose: number
+  predicted_7d_ehba1c: number
+  key_drivers: string[]
+  clinical_assessment_note: string
 }
 
 export interface DeleteAccountRequest {
