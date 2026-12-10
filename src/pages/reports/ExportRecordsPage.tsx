@@ -542,6 +542,50 @@ export function ExportRecordsPage() {
                   <p className="mt-1.5 text-slate-700">
                     {data.ml_insights.clinical_assessment_note}
                   </p>
+                  {data.ml_insights.activity_insights && (
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      <div className="rounded-lg border border-purple-200/80 bg-white/80 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-purple-700">
+                          Blood Glucose Insights
+                        </p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                          {data.ml_insights.activity_insights.glucose.map((pt, idx) => (
+                            <li key={idx}>{pt}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-lg border border-purple-200/80 bg-white/80 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-blue-700">
+                          Medication Insights
+                        </p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                          {data.ml_insights.activity_insights.medication.map((pt, idx) => (
+                            <li key={idx}>{pt}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-lg border border-purple-200/80 bg-white/80 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-amber-700">
+                          Diet &amp; Carbs Insights
+                        </p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                          {data.ml_insights.activity_insights.diet.map((pt, idx) => (
+                            <li key={idx}>{pt}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-lg border border-purple-200/80 bg-white/80 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-emerald-700">
+                          Physical Activity Insights
+                        </p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                          {data.ml_insights.activity_insights.activity.map((pt, idx) => (
+                            <li key={idx}>{pt}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
                   {data.ml_insights.key_drivers.length > 0 && (
                     <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-700">
                       {data.ml_insights.key_drivers.map((driver, i) => (

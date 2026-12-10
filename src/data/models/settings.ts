@@ -80,6 +80,12 @@ export interface MlReportInsights {
   predicted_7d_avg_glucose: number
   predicted_7d_ehba1c: number
   key_drivers: string[]
+  activity_insights?: {
+    glucose: string[]
+    medication: string[]
+    diet: string[]
+    activity: string[]
+  }
   clinical_assessment_note: string
 }
 
