@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, Plus, Trash2, Utensils } from 'lucide-react'
+import { PreMealSpikeModal } from '@/components/PreMealSpikeModal'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -14,6 +15,7 @@ import { ROUTES } from '@/routes/routeCatalog'
 import { useDietViewModel } from '@/viewmodels/useDietViewModel'
 
 export function FoodLogPage() {
+  const [showSnapSpike, setShowSnapSpike] = useState(false)
   const navigate = useNavigate()
   const toast = useToast()
   const { logState, logTotals, loadFoodLog, deleteMeal } = useDietViewModel()
@@ -110,9 +112,14 @@ export function FoodLogPage() {
               title="No meals logged for this date"
               description="Explore the nutrition catalog or use Snap Food AI to log a meal."
               action={
-                <Button size="sm" pill shimmer onClick={() => navigate(ROUTES.DIET_EXPLORE)}>
-                  Explore Foods
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button size="sm" pill shimmer onClick={() => navigate(ROUTES.DIET_EXPLORE)}>
+                    Explore Foods
+                  </Button>
+                  <Button size="sm" pill variant="secondary" onClick={() => setShowSnapSpike(true)}>
+                    Snap Food &amp; Spike Check
+                  </Button>
+                </div>
               }
             />
           ) : (
@@ -169,6 +176,7 @@ export function FoodLogPage() {
         cancelLabel="Cancel"
         tone="danger"
       />
+      <PreMealSpikeModal open={showSnapSpike} onClose={() => setShowSnapSpike(false)} />
     </div>
   )
 }

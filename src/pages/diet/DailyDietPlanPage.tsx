@@ -100,13 +100,46 @@ export function DailyDietPlanPage() {
   const [healthFocus, setHealthFocus] = useState(aiState.activeHealthFocus || 'Glucose Control')
   const [snapMealType, setSnapMealType] = useState('Lunch')
   const [loggingId, setLoggingId] = useState<number | null>(null)
+  const [spikeSim, setSpikeSim] = useState<{
+    risk_tier?: string
+    projected_peak_as_is?: number
+    projected_peak_after_walk?: number
+    required_walk_mins?: number
+    walk_balance_advice?: string
+  } | null>(null)
 
   const handleFileChange = async (file?: File | null) => {
     if (!file) return
+    setSpikeSim(null)
     const compressed = await compressImageForVision(file)
     const result = await analyzeFoodPhoto({ file: compressed, mealType: snapMealType })
     if (result) {
       toast.success('Meal analyzed', `${result.dish_name} (${result.calories} kcal)`)
+      try {
+        const netCarbs = Math.max(1, (result.carbs_g ?? 0) - (result.fiber_g ?? 0))
+        const giTier = netCarbs > 55 ? 3 : netCarbs > 30 ? 2 : 1
+        const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/diawell_backend'
+        const simRes = await fetch(`${apiBase}/diet/pre_meal_simulate.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: Number(localStorage.getItem('user_id') || 1),
+            food_items: result.dish_name,
+            carbs_g: result.carbs_g ?? 0,
+            fiber_g: result.fiber_g ?? 0,
+            net_carbs_g: netCarbs,
+            protein_g: result.protein_g ?? 0,
+            fat_g: result.fat_g ?? 0,
+            gi_tier: giTier,
+          }),
+        })
+        const simJson = await simRes.json()
+        if (simRes.ok && simJson?.data?.simulation) {
+          setSpikeSim(simJson.data.simulation)
+        }
+      } catch {
+        // Ignore simulation errors
+      }
     }
   }
 
@@ -287,6 +320,53 @@ export function DailyDietPlanPage() {
                   </p>
                 </div>
               </div>
+
+              {spikeSim && (
+                <div className="rounded-xl border border-purple-500/35 bg-[var(--dw-surface-card)] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-[var(--dw-text-primary)]">
+                      Pre-Meal Spike &amp; Walk-Balance
+                    </p>
+                    <Badge
+                      tone={
+                        spikeSim.risk_tier === 'Controlled'
+                          ? 'success'
+                          : spikeSim.risk_tier === 'High Spike Alert'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    >
+                      {spikeSim.risk_tier || 'Moderate Spike'}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-lg bg-rose-500/10 p-2.5">
+                      <p className="text-[10px] text-[var(--dw-text-secondary)]">Eat As-Is Peak</p>
+                      <p className="text-sm font-extrabold text-rose-500">
+                        {spikeSim.projected_peak_as_is ?? 0} mg/dL
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-emerald-500/10 p-2.5">
+                      <p className="text-[10px] text-[var(--dw-text-secondary)]">
+                        After {spikeSim.required_walk_mins ?? 0}m Walk
+                      </p>
+                      <p className="text-sm font-extrabold text-emerald-500">
+                        {spikeSim.projected_peak_after_walk ?? 0} mg/dL
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs font-semibold text-[var(--dw-text-primary)]">
+                    {spikeSim.walk_balance_advice}
+                  </p>
+                  <div className="rounded-lg bg-amber-500/12 p-2.5 text-[11px] font-medium text-[var(--dw-text-primary)]">
+                    {(snapFoodState.result.carbs_g ?? 0) > 55
+                      ? 'Smart Pairing: Add 1 cup of curd/raita or a bowl of keerai/vegetable poriyal, and reduce rice/roti by 25% to blunt the spike.'
+                      : (snapFoodState.result.protein_g ?? 0) < 12
+                        ? 'Smart Pairing: Pair this meal with boiled eggs, paneer, or sprouts to add protein and slow glucose absorption.'
+                        : 'Smart Pairing: Well-balanced plate! Add a small cucumber/tomato salad for extra fiber.'}
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" size="sm" onClick={clearSnapFoodResult}>
