@@ -358,6 +358,21 @@ export function DailyDietPlanPage() {
                   <p className="text-xs font-semibold text-[var(--dw-text-primary)]">
                     {spikeSim.walk_balance_advice}
                   </p>
+                  {(spikeSim.required_walk_mins ?? 0) > 0 && (
+                    <Button
+                      size="sm"
+                      pill
+                      shimmer
+                      onClick={async () => {
+                        await handleLogAnalyzedMeal()
+                        navigate(
+                          `${ROUTES.ACTIVITY}?activity=Walking&duration=${spikeSim.required_walk_mins}&autostart=1`,
+                        )
+                      }}
+                    >
+                      Start {spikeSim.required_walk_mins} min Walk
+                    </Button>
+                  )}
                   <div className="rounded-lg bg-amber-500/12 p-2.5 text-[11px] font-medium text-[var(--dw-text-primary)]">
                     {(snapFoodState.result.carbs_g ?? 0) > 55
                       ? 'Smart Pairing: Add 1 cup of curd/raita or a bowl of keerai/vegetable poriyal, and reduce rice/roti by 25% to blunt the spike.'

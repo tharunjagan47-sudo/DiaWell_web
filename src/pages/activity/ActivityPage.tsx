@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Activity, ArrowRight, Flame, Pause, Play, RotateCcw, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
@@ -12,18 +13,23 @@ import { ROUTES } from '@/routes/routeCatalog'
 import { useActivityViewModel } from '@/viewmodels/useActivityViewModel'
 
 export function ActivityPage({ defaultActivity }: { defaultActivity?: string }) {
+  const [searchParams] = useSearchParams()
   const toast = useToast()
   const { trackingState, logWorkout } = useActivityViewModel()
 
-  const [activityType, setActivityType] = useState(defaultActivity || 'Walking')
-  const [durationMins, setDurationMins] = useState('30')
+  const paramActivity = searchParams.get('activity')
+  const paramDuration = searchParams.get('duration')
+  const autoStart = searchParams.get('autostart') === '1'
+
+  const [activityType, setActivityType] = useState(paramActivity || defaultActivity || 'Walking')
+  const [durationMins, setDurationMins] = useState(paramDuration || '30')
   const [distanceKm, setDistanceKm] = useState('2.4')
   const [caloriesKcal, setCaloriesKcal] = useState('140')
   const [glucoseBefore, setGlucoseBefore] = useState('')
   const [glucoseAfter, setGlucoseAfter] = useState('')
   const [notes, setNotes] = useState('')
 
-  const [timerRunning, setTimerRunning] = useState(false)
+  const [timerRunning, setTimerRunning] = useState(autoStart)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
 
   useEffect(() => {
