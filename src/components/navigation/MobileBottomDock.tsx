@@ -47,7 +47,7 @@ export function MobileBottomDock() {
     <nav
       aria-label="Mobile Primary Navigation"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-30 md:hidden transition-all duration-200',
+        'fixed inset-x-0 bottom-0 z-30 md:hidden print:hidden transition-all duration-200',
         isKeyboardOpen ? 'translate-y-24 opacity-0 pointer-events-none' : 'pointer-events-auto',
       )}
     >
