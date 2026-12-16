@@ -73,20 +73,19 @@ jobs:
           php -S 127.0.0.1:8080 -t external/DiaWell_backend > external/diawell123/testing/reports/logs/php-web-ci.log 2>&1 &
           npx vite preview --port 5173 --host 127.0.0.1 > external/diawell123/testing/reports/logs/vite-web-ci.log 2>&1 &
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/diet/explore.php >/dev/null && curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 1; done
-      - name: Run Selenium Web, Integration & Accessibility Suites
-        working-directory: external/diawell123/testing
+      - name: Execute Web E2E & Accessibility Runner -> WEB_TEST_REPORT.xlsx
         env:
+          DIAWELL_QA_DIR: ${{ github.workspace }}/external/diawell123/testing
           BACKEND_DIR: ${{ github.workspace }}/external/DiaWell_backend
-        run: |
-          npm run test:web
-          npm run test:accessibility
-          npm run test:integration
-      - name: Upload Web CI Reports & Screenshots
+        run: npm run test:qa
+      - name: Upload Web CI Excel, HTML & Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: web-ci-reports
           path: |
-            external/diawell123/testing/reports/
+            reports/
+            external/diawell123/testing/reports/web/
+            external/diawell123/testing/reports/screenshots/web/
             external/diawell123/testing/mochawesome-report/
           if-no-files-found: ignore
