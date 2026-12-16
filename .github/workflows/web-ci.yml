@@ -1,0 +1,92 @@
+name: DiaWell Web CI & Selenium QA
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-ci:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: diawell_test
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      CI: 'true'
+      TEST_ENV: test
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: 3306
+      TEST_DB_NAME: diawell_test
+      TEST_DB_USER: root
+      TEST_DB_PASSWORD: ''
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: diawell_test
+      DB_USER: root
+      DB_PASS: ''
+      WEB_DIR: ${{ github.workspace }}
+      API_BASE_URL: http://127.0.0.1:8080
+      WEB_BASE_URL: http://127.0.0.1:5173
+      HEADLESS: 'true'
+      BROWSER: chrome
+    steps:
+      - name: Checkout DiaWell_web
+        uses: actions/checkout@v4
+      - name: Checkout DiaWell Centralized QA (diawell123/testing)
+        uses: actions/checkout@v4
+        with:
+          repository: tharunjagan47-sudo/tharun
+          path: external/diawell123
+          token: ${{ secrets.MULTI_REPO_TOKEN || github.token }}
+      - name: Checkout DiaWell_backend
+        uses: actions/checkout@v4
+        with:
+          repository: tharunjagan47-sudo/diawell_backend
+          path: external/DiaWell_backend
+          token: ${{ secrets.MULTI_REPO_TOKEN || github.token }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, gd, curl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit, Typecheck & Build DiaWell_web
+        run: |
+          npm audit --audit-level=high
+          npm ci
+          VITE_API_BASE_URL=http://127.0.0.1:8080 npm run build
+      - name: Start Backend + Web Preview & Seed Test DB
+        run: |
+          mkdir -p external/diawell123/testing/reports/logs
+          cd external/diawell123/testing && npm ci && npm run seed && cd ../../..
+          php -S 127.0.0.1:8080 -t external/DiaWell_backend > external/diawell123/testing/reports/logs/php-web-ci.log 2>&1 &
+          npx vite preview --port 5173 --host 127.0.0.1 > external/diawell123/testing/reports/logs/vite-web-ci.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/diet/explore.php >/dev/null && curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 1; done
+      - name: Run Selenium Web, Integration & Accessibility Suites
+        working-directory: external/diawell123/testing
+        env:
+          BACKEND_DIR: ${{ github.workspace }}/external/DiaWell_backend
+        run: |
+          npm run test:web
+          npm run test:accessibility
+          npm run test:integration
+      - name: Upload Web CI Reports & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-ci-reports
+          path: |
+            external/diawell123/testing/reports/
+            external/diawell123/testing/mochawesome-report/
+          if-no-files-found: ignore
