@@ -10,7 +10,7 @@ export function DiaWellAmbientBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none print:hidden"
     >
       {/* Ambient layer opacity matches Android glowAlpha (0.26 in light mode, 1.0 in dark mode) */}
       <div className="relative h-[58vh] min-h-[380px] w-full opacity-[0.28] transition-opacity duration-300 dark:opacity-100">

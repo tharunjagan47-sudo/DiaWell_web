@@ -188,7 +188,7 @@ export function Sidebar({
       <aside
         aria-label="Primary Sidebar Navigation"
         className={cn(
-          'hidden md:flex fixed inset-y-0 left-0 z-30 flex-col border-r border-[var(--dw-border)] bg-[var(--dw-surface-card)]/95 backdrop-blur-md transition-[width] duration-200',
+          'hidden md:flex print:hidden fixed inset-y-0 left-0 z-30 flex-col border-r border-[var(--dw-border)] bg-[var(--dw-surface-card)]/95 backdrop-blur-md transition-[width] duration-200',
           collapsed ? 'w-[76px]' : 'w-[260px]',
         )}
       >
@@ -236,7 +236,7 @@ export function Sidebar({
 
       {/* Mobile Slide-Out Navigation Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="presentation">
+        <div className="fixed inset-0 z-50 md:hidden print:hidden" role="presentation">
           <div
             aria-hidden="true"
             onClick={onCloseMobile}

@@ -91,7 +91,7 @@ export function AppShellLayout() {
   }
 
   return (
-    <div className="relative z-10 min-h-screen overflow-x-hidden text-[var(--dw-text-primary)]">
+    <div className="relative z-10 min-h-screen overflow-x-hidden text-[var(--dw-text-primary)] print:min-h-0 print:overflow-visible print:bg-white print:text-slate-900">
 
       <Sidebar
         collapsed={effectiveCollapsed}
@@ -104,7 +104,7 @@ export function AppShellLayout() {
 
       <div
         className={cn(
-          'relative z-10 flex min-h-screen flex-col transition-[padding] duration-200',
+          'relative z-10 flex min-h-screen flex-col transition-[padding] duration-200 print:min-h-0 print:pl-0',
           effectiveCollapsed ? 'md:pl-[76px]' : 'md:pl-[260px]',
         )}
       >
@@ -113,7 +113,7 @@ export function AppShellLayout() {
           onOpenQuickCommand={() => setQuickJumpOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10 lg:px-8 print:max-w-none print:px-0 print:py-0">
           <Suspense fallback={<SkeletonStatGrid count={4} />}>
             <div key={useLocation().pathname} className="dw-page-enter">
               <Outlet />

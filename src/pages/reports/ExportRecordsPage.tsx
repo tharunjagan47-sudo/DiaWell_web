@@ -8,6 +8,25 @@ import { useSettingsViewModel } from '@/viewmodels/useSettingsViewModel'
 const str = (v: unknown, fallback = '—') => (v === null || v === undefined || v === '' ? fallback : String(v))
 const num = (v: unknown, fallback = 0) => (typeof v === 'number' ? v : Number(v) || fallback)
 
+function csvSafeCell(v: unknown): string {
+  const raw = v === null || v === undefined ? '' : String(v)
+  const safe = raw !== '' && Number.isNaN(Number(raw)) && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+function formatActivityIntensity(a: Record<string, unknown>): string {
+  if (a.intensity !== null && a.intensity !== undefined && String(a.intensity).trim() !== '') {
+    return String(a.intensity)
+  }
+  const met = Number(a.met_value)
+  if (Number.isFinite(met) && met > 0) {
+    if (met >= 6) return `Vigorous (${met} MET)`
+    if (met >= 3) return `Moderate (${met} MET)`
+    return `Light (${met} MET)`
+  }
+  return 'Moderate'
+}
+
 const RANGE_OPTIONS = [
   { label: '7 Days', value: '7' },
   { label: '30 Days', value: '30' },
@@ -136,20 +155,82 @@ export function ExportRecordsPage() {
     if (!data) return
     const lines = [
       'DiaWell Clinical Export',
-      `Patient,${data.patient.name}`,
-      `Period,${data.summary.period_label}`,
-      `Average Glucose,${data.summary.average_glucose}`,
-      `Estimated HbA1c,${data.summary.estimated_hba1c}`,
-      `In Target Percent,${data.summary.in_target_percent}`,
-      `Medication Adherence,${data.summary.adherence_percent}`,
+      ['Patient', data.patient.name].map(csvSafeCell).join(','),
+      ['Period', data.summary.period_label].map(csvSafeCell).join(','),
+      ['Average Glucose (mg/dL)', data.summary.average_glucose].map(csvSafeCell).join(','),
+      ['Estimated HbA1c (%)', data.summary.estimated_hba1c].map(csvSafeCell).join(','),
+      ['In Target Percent (%)', data.summary.in_target_percent].map(csvSafeCell).join(','),
+      ['Medication Adherence (%)', data.summary.adherence_percent].map(csvSafeCell).join(','),
       '',
-      'Glucose Readings',
-      'Date,Time,Value,Unit,Context,Notes',
-      ...data.glucose_readings.map(
-        (r) =>
-          `${str(r.reading_date, '')},${str(r.reading_time, '')},${num(r.glucose_value)},${str(r.unit, 'mg/dL')},${str(r.meal_context, '')},"${str(r.notes, '').replace(/"/g, '""')}"`,
+      'Blood Glucose Readings',
+      'Date,Time,Value,Unit,Context,Status,Notes',
+      ...data.glucose_readings.map((r) =>
+        [
+          str(r.reading_date, ''),
+          str(r.reading_time, ''),
+          num(r.glucose_value),
+          str(r.unit, 'mg/dL'),
+          str(r.test_type ?? r.reading_type ?? r.meal_context, ''),
+          str(r.status, ''),
+          str(r.notes, ''),
+        ]
+          .map(csvSafeCell)
+          .join(','),
+      ),
+      '',
+      'Medications',
+      'Medication,Dosage,Schedule Time,Frequency,Meal Timing,Status',
+      ...data.medications.map((m) =>
+        [
+          str(m.name ?? m.medicine_name, ''),
+          str(m.dosage ?? m.dose, ''),
+          str(m.reminder_time ?? m.schedule_time, ''),
+          str(m.frequency, ''),
+          str(m.meal_timing ?? m.timing ?? m.meal_relation, ''),
+          str(m.status, 'Upcoming'),
+        ]
+          .map(csvSafeCell)
+          .join(','),
+      ),
+      '',
+      'Dietary & Carbohydrate Logs',
+      'Logged At,Meal Type,Food Items,Calories (kcal),Carbs (g)',
+      ...data.food_logs.map((f) =>
+        [
+          str(f.logged_at, ''),
+          str(f.meal_type ?? f.meal_category, 'MEAL'),
+          str(f.food_name ?? f.food_items, ''),
+          num(f.calories),
+          num(f.carbs_g ?? f.carbs),
+        ]
+          .map(csvSafeCell)
+          .join(','),
+      ),
+      '',
+      'Physical Activity Logs',
+      'Logged At,Activity,Duration (mins),Intensity,Calories Burned',
+      ...data.activity_logs.map((a) =>
+        [
+          str(a.logged_at, ''),
+          str(a.activity_type ?? a.activity_name, ''),
+          num(a.duration_mins),
+          formatActivityIntensity(a),
+          num(a.calories_burned ?? a.calories_kcal),
+        ]
+          .map(csvSafeCell)
+          .join(','),
       ),
     ]
+    if (mlInsights) {
+      lines.push(
+        '',
+        'Clinical Assessment & ML Insights',
+        ['Risk Level', mlInsights.risk_level].map(csvSafeCell).join(','),
+        ['7-Day Avg Forecast (mg/dL)', mlInsights.predicted_7d_avg_glucose].map(csvSafeCell).join(','),
+        ['Est. 7-Day eHbA1c (%)', mlInsights.predicted_7d_ehba1c].map(csvSafeCell).join(','),
+        ['Assessment Note', mlInsights.clinical_assessment_note].map(csvSafeCell).join(','),
+      )
+    }
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -245,9 +326,9 @@ export function ExportRecordsPage() {
       {exportState.isLoading && !data ? (
         <SkeletonStatGrid count={4} />
       ) : data ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm print:rounded-none print:border-0 print:shadow-none">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
           {/* Dark Clinical Header */}
-          <div className="flex flex-wrap items-start justify-between gap-4 bg-[#0F172A] px-6 py-5 text-white">
+          <div className="flex flex-wrap items-start justify-between gap-4 bg-[#0F172A] px-6 py-5 text-white print:break-inside-avoid">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-purple-300">
                 DiaWell Endocrinology &amp; Diabetes Wellness Record
@@ -267,7 +348,7 @@ export function ExportRecordsPage() {
 
           <div className="space-y-6 p-6">
             {/* Patient Identification & Baseline Vitals */}
-            <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4">
+            <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 print:break-inside-avoid">
               <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-purple-700">
                 Patient Identification &amp; Baseline Vitals
               </p>
@@ -320,7 +401,7 @@ export function ExportRecordsPage() {
             </div>
 
             {/* 4 Summary KPI Cards */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:break-inside-avoid">
               <div className="rounded-xl border border-slate-200 border-l-4 border-l-purple-600 bg-white p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Avg Blood Glucose
@@ -410,7 +491,9 @@ export function ExportRecordsPage() {
                           <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-900">
                             {num(r.glucose_value)} {str(r.unit, 'mg/dL')}
                           </td>
-                          <td className="px-3 py-2 text-slate-600">{str(r.meal_context)}</td>
+                          <td className="px-3 py-2 text-slate-600">
+                            {str(r.test_type ?? r.reading_type ?? r.meal_context)}
+                          </td>
                           <td className="px-3 py-2">{glucoseStatusBadge(num(r.glucose_value))}</td>
                           <td className="max-w-[220px] truncate px-3 py-2 text-slate-500">
                             {str(r.notes)}
@@ -457,9 +540,12 @@ export function ExportRecordsPage() {
                           <td className="px-3 py-2 font-semibold text-slate-900">{str(m.name)}</td>
                           <td className="px-3 py-2 text-slate-600">{str(m.dosage)}</td>
                           <td className="px-3 py-2 text-slate-600">
-                            {str(m.schedule_time)} {m.frequency ? `(${str(m.frequency)})` : ''}
+                            {str(m.reminder_time ?? m.schedule_time)}{' '}
+                            {m.frequency ? `(${str(m.frequency)})` : ''}
                           </td>
-                          <td className="px-3 py-2 text-slate-600">{str(m.meal_relation)}</td>
+                          <td className="px-3 py-2 text-slate-600">
+                            {str(m.meal_timing ?? m.timing ?? m.meal_relation)}
+                          </td>
                           <td className="px-3 py-2">{medStatusBadge(str(m.status, 'Upcoming'))}</td>
                         </tr>
                       ))
@@ -559,7 +645,9 @@ export function ExportRecordsPage() {
                           <td className="whitespace-nowrap px-3 py-2 text-slate-700">
                             {num(a.duration_mins)} mins
                           </td>
-                          <td className="px-3 py-2 text-slate-600">{str(a.intensity)}</td>
+                          <td className="px-3 py-2 text-slate-600">
+                            {formatActivityIntensity(a)}
+                          </td>
                           <td className="whitespace-nowrap px-3 py-2 text-slate-700">
                             {num(a.calories_burned)} kcal
                           </td>
@@ -572,7 +660,7 @@ export function ExportRecordsPage() {
             </section>
 
             {/* Clinical Assessment & ML Insights */}
-            <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 text-xs">
+            <div className="rounded-xl border border-purple-200 bg-purple-50/40 p-4 text-xs print:break-inside-avoid">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold uppercase tracking-wider text-purple-700">
                   Clinical Assessment &amp; ML Insights
@@ -640,11 +728,16 @@ export function ExportRecordsPage() {
                     </div>
                   )}
                   {mlInsights.key_drivers.length > 0 && (
-                    <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-700">
-                      {mlInsights.key_drivers.map((driver, i) => (
-                        <li key={i}>{driver}</li>
-                      ))}
-                    </ul>
+                    <div className="mt-2.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                        Key Risk Drivers
+                      </p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
+                        {mlInsights.key_drivers.map((driver, i) => (
+                          <li key={i}>{driver}</li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </>
               )}
