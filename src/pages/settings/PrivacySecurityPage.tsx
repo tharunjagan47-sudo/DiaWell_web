@@ -75,11 +75,6 @@ export function PrivacySecurityPage() {
                 Change Password
               </Button>
             </Link>
-            <Link to={ROUTES.EXPORT_RECORDS}>
-              <Button variant="secondary" size="sm">
-                Export Health Data
-              </Button>
-            </Link>
           </div>
         </CardBody>
       </Card>
